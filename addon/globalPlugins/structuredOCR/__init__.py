@@ -185,8 +185,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			if not self._save_brf_file(brf_text):
 				return
 			ui.message(_("BRF file saved."))
+		elif not api.copyToClip(brf_text):
+			# copyToClip returns False when the clipboard is locked.
+			ui.message(_("Could not copy to the clipboard."))
 		else:
-			api.copyToClip(brf_text)
 			ui.message(_("BRF copied to clipboard ({table}).").format(table=table))
 
 	def _save_brf_file(self, brf_text: str) -> bool:

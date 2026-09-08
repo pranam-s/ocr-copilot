@@ -142,6 +142,22 @@ class TestBrfExport:
 		plugin.script_copyBrf(None)
 		assert any("Braille translation failed" in m for m in fake_nvda.ui.messages)
 
+	def test_copy_brf_clipboard_locked_is_announced(self, fake_nvda, monkeypatch):
+		import structuredOCR.brf as brf_module
+
+		monkeypatch.setattr(
+			brf_module,
+			"translate_to_brf",
+			lambda text, table_chain: (text, table_chain[0]),
+		)
+		fake_nvda.api.copy_result = False  # clipboard busy
+		plugin = fake_nvda.plugin
+		FakeUwpOcr.result_data = load_fixture_lines("quarterly_report")
+		plugin._ocr("window")
+		plugin.script_copyBrf(None)
+		assert any("Could not copy" in m for m in fake_nvda.ui.messages)
+		assert not any("BRF copied" in m for m in fake_nvda.ui.messages)
+
 	def test_auto_copy_brf_setting(self, fake_nvda, monkeypatch):
 		import structuredOCR.brf as brf_module
 

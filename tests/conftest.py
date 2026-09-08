@@ -125,6 +125,7 @@ class FakeApi:
 
 	def reset(self):
 		self.copied: list[str] = []
+		self.copy_result = True
 		self.foreground = FakeNvdaObject(FakeRect(10, 20, 800, 600))
 		self.navigator = self.foreground
 		self.desktop = FakeNvdaObject(FakeRect(0, 0, 1920, 1080))
@@ -140,7 +141,7 @@ class FakeApi:
 
 	def copyToClip(self, text):
 		self.copied.append(text)
-		return True
+		return self.copy_result
 
 
 class FakeLog:
@@ -222,14 +223,6 @@ class FakeContentRecogModule(types.ModuleType):
 
 		self.RecogImageInfo = RecogImageInfo
 		self.uwpOcr = types.SimpleNamespace(UwpOcr=FakeUwpOcr)
-
-
-def _module(name: str, **attrs):
-	"""Build a real module instance (hypothesis hashes sys.modules values)."""
-	mod = types.ModuleType(name)
-	for key, value in attrs.items():
-		setattr(mod, key, value)
-	return mod
 
 
 def _module(name: str, **attrs):
