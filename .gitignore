@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[co]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+dist/
+*.egg-info/
+
+# SCons / NVDA add-on build artifacts
+.sconsign.dblite
+*.nvda-addon
+*.pot
+*.mo
+manifest.ini
+addon/doc/en/
+addon/doc/*.css
+*_docHandler.py
+
+# Editor
+.vscode/
+.idea/

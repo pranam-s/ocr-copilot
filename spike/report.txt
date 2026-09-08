@@ -1,0 +1,28 @@
+=== SPIKE RUN (deferred 8s after plugin load) ===
+SIG: (message: str, title: str | None = None, isHtml: bool = False, closeButton: bool = False, copyButton: bool = False, sanitizeHtmlFunc: collections.abc.Callable[[str], str] = <built-in function clean>) -> None
+CLEAN: <h1>Quarterly Report</h1><p>Plain paragraph text.</p><h2>Revenue</h2><h3>By region</h3><h4>Note</h4><h5>H5</h5><h6>H6</h6><table><tbody><tr><th scope="col">Name</th><th scope="col">Qty</th></tr><tr><td>Apples</td><td>3</td></tr><tr><td>Pears</td><td>12</td></tr></tbody></table><ul><li>first item</li><li>second item</li></ul>
+PRESERVED <h1>
+PRESERVED <h2>
+PRESERVED <h3>
+PRESERVED <h4>
+PRESERVED <h5>
+PRESERVED <h6>
+PRESERVED <table>
+PRESERVED <th scope="col">
+PRESERVED <tr>
+PRESERVED <td>
+PRESERVED <ul>
+PRESERVED <li>
+PRESERVED <p>
+BROWSEABLE: OK (no exception)
+OCR-LOC: RectLTWH(left=1256, top=685, width=504, height=520)
+OCR-LANG: 'en-US'
+OCR-STARTED
+OCR-LINES: 10
+OCR-WORDS: 20
+OCR-LINE-SAMPLE: [('Quarterly', 17, 24, 135, 28), ('Report', 160, 24, 96, 28)]
+OCR-LINE-SAMPLE: [('Plain', 16, 75, 29, 11), ('paragraph', 48, 75, 62, 14), ('text', 114, 77, 22, 9), ('_', 137, 85, 2, 1)]
+OCR-LINE-SAMPLE: [('Revenue', 16, 114, 87, 16)]
+OCR-DISTINCT-HEIGHTS: [28, 16, 14, 11, 9, 1]
+LOUIS-RESULT: ([44, 104, 101, 108, 108, 111, 32, 119, 111, 114, 108, 100, 32, 35, 97, 98, 99], [0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12, 13, 14], [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16], None)
+=== SPIKE DONE ===
