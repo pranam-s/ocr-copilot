@@ -3,8 +3,7 @@ name: build addon
 on:
   push:
     tags: ["*"]
-    # To build on main/master branch, uncomment the following line:
-    # branches: [ main , master ]
+    branches: [main]
 
   pull_request:
     branches: [ main, master ]
@@ -33,11 +32,15 @@ jobs:
         sudo apt-get install -y gettext
         uv sync
 
-    - name: Code checks
-      run: export PREK_SKIP=no-commit-to-branch; uv run prek run --all-files
+    - name: Lint, types and tests
+      run: |
+        uv run ruff check .
+        uv run ruff format --check .
+        uv run mypy
+        uv run pytest --cov --cov-branch --cov-fail-under=90
 
-    - name: building addon
-      run: uv run scons && uv run scons pot
+    - name: Build addon
+      run: uv run scons
 
     - uses: actions/upload-artifact@v7
       with:
