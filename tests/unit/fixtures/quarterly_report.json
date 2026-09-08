@@ -1,0 +1,26 @@
+{
+  "description": "Geometry modeled on the real spike UwpOcr capture: 28px title, 16px heading, 11px body, plus a synthetic 3x3 table with taller header row and a 2-item list.",
+  "words": [
+    {"text": "Quarterly", "x": 0, "y": 0, "width": 135, "height": 28},
+    {"text": "Report", "x": 143, "y": 0, "width": 96, "height": 28},
+    {"text": "Revenue", "x": 0, "y": 50, "width": 60, "height": 16},
+    {"text": "Grew", "x": 0, "y": 90, "width": 30, "height": 11},
+    {"text": "by", "x": 34, "y": 90, "width": 14, "height": 11},
+    {"text": "four", "x": 52, "y": 90, "width": 26, "height": 11},
+    {"text": "percent", "x": 82, "y": 90, "width": 44, "height": 11},
+    {"text": "Name", "x": 0, "y": 140, "width": 40, "height": 16},
+    {"text": "Qty", "x": 150, "y": 140, "width": 30, "height": 16},
+    {"text": "Price", "x": 300, "y": 140, "width": 38, "height": 16},
+    {"text": "Apples", "x": 0, "y": 160, "width": 44, "height": 11},
+    {"text": "3", "x": 150, "y": 160, "width": 8, "height": 11},
+    {"text": "5", "x": 300, "y": 160, "width": 8, "height": 11},
+    {"text": "Pears", "x": 0, "y": 180, "width": 38, "height": 11},
+    {"text": "12", "x": 150, "y": 180, "width": 16, "height": 11},
+    {"text": "7", "x": 300, "y": 180, "width": 8, "height": 11},
+    {"text": "-", "x": 0, "y": 230, "width": 8, "height": 11},
+    {"text": "first", "x": 14, "y": 230, "width": 28, "height": 11},
+    {"text": "item", "x": 46, "y": 230, "width": 26, "height": 11},
+    {"text": "2.", "x": 0, "y": 248, "width": 14, "height": 11},
+    {"text": "second", "x": 18, "y": 248, "width": 40, "height": 11}
+  ]
+}

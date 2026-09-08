@@ -1,0 +1,14 @@
+{
+  "description": "A 2x3 table whose words arrive grouped by COLUMN (as an OCR might emit a multi-column layout); reconstruction must still produce row-major order.",
+  "words": [
+    {"text": "Alpha", "x": 10, "y": 10, "width": 40, "height": 12},
+    {"text": "one", "x": 10, "y": 32, "width": 24, "height": 12},
+    {"text": "two", "x": 10, "y": 54, "width": 26, "height": 12},
+    {"text": "Beta", "x": 210, "y": 10, "width": 34, "height": 12},
+    {"text": "3", "x": 210, "y": 32, "width": 8, "height": 12},
+    {"text": "4", "x": 210, "y": 54, "width": 8, "height": 12},
+    {"text": "Gamma", "x": 410, "y": 10, "width": 46, "height": 12},
+    {"text": "x", "x": 410, "y": 32, "width": 8, "height": 12},
+    {"text": "y", "x": 410, "y": 54, "width": 8, "height": 12}
+  ]
+}

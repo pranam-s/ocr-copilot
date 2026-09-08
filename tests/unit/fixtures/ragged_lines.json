@@ -1,0 +1,11 @@
+{
+  "description": "Two consecutive plain lines whose word starts never align within tolerance; must NOT become a table.",
+  "words": [
+    {"text": "The", "x": 0, "y": 0, "width": 24, "height": 11},
+    {"text": "quick", "x": 30, "y": 0, "width": 34, "height": 11},
+    {"text": "fox", "x": 70, "y": 0, "width": 24, "height": 11},
+    {"text": "Jumps", "x": 3, "y": 18, "width": 42, "height": 11},
+    {"text": "over", "x": 99, "y": 18, "width": 30, "height": 11},
+    {"text": "dogs", "x": 250, "y": 18, "width": 34, "height": 11}
+  ]
+}

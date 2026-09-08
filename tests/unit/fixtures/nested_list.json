@@ -1,0 +1,47 @@
+{
+  "description": "A bullet list with one indented sub-item (indent-based level 1).",
+  "words": [
+    {
+      "text": "-",
+      "x": 0,
+      "y": 0,
+      "width": 8,
+      "height": 11
+    },
+    {
+      "text": "outer",
+      "x": 14,
+      "y": 0,
+      "width": 36,
+      "height": 11
+    },
+    {
+      "text": "-",
+      "x": 13,
+      "y": 18,
+      "width": 8,
+      "height": 11
+    },
+    {
+      "text": "inner",
+      "x": 27,
+      "y": 18,
+      "width": 36,
+      "height": 11
+    },
+    {
+      "text": "-",
+      "x": 0,
+      "y": 36,
+      "width": 8,
+      "height": 11
+    },
+    {
+      "text": "again",
+      "x": 14,
+      "y": 36,
+      "width": 38,
+      "height": 11
+    }
+  ]
+}

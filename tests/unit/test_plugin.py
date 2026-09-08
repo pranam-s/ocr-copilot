@@ -1,0 +1,303 @@
+# Unit tests for the NVDA plugin glue, against faked NVDA modules.
+
+
+from conftest import FakeUwpOcr, load_fixture_lines
+
+MODULE = "structuredOCR"
+
+
+class TestConfig:
+	def test_config_spec_registered(self, fake_nvda):
+		assert "structuredOCR" in fake_nvda.config.conf.spec
+		spec = fake_nvda.config.conf.spec["structuredOCR"]
+		assert "regionMode" in spec
+		assert "autoCopyBrf" in spec
+		assert "brfTable" in spec
+
+
+class TestGestures:
+	def test_gesture_map_present(self, fake_nvda):
+		# Class-body "__gestures" is name-mangled; NVDA reads the mangled
+		# per-class key when walking the MRO.
+		cls_dict = type(fake_nvda.plugin).__dict__
+		gestures = next(v for k, v in cls_dict.items() if k.endswith("__gestures"))
+		assert gestures["kb:NVDA+Shift+R"] == "ocrScreen"
+		assert gestures["kb:NVDA+Shift+W"] == "ocrWindow"
+		assert gestures["kb:NVDA+Shift+O"] == "ocrRegion"
+		assert gestures["kb:NVDA+Shift+B"] == "copyBrf"
+		assert gestures["kb:NVDA+Shift+Control+B"] == "saveBrfFile"
+
+	def test_scripts_exist_and_documented(self, fake_nvda):
+		plugin = fake_nvda.plugin
+		for name in ("ocrScreen", "ocrWindow", "ocrRegion", "copyBrf", "saveBrfFile"):
+			script = getattr(plugin, f"script_{name}")
+			assert script.__doc__, f"script_{name} needs a docstring"
+
+
+class TestRegionResolution:
+	def test_screen_region_uses_desktop(self, fake_nvda):
+		plugin = fake_nvda.plugin
+		rect = plugin._resolve_rect("screen")
+		assert rect == (0, 0, 1920, 1080)
+
+	def test_window_region_uses_foreground(self, fake_nvda):
+		rect = fake_nvda.plugin._resolve_rect("window")
+		assert rect == (10, 20, 800, 600)
+
+	def test_auto_uses_navigator_object(self, fake_nvda):
+		from conftest import FakeNvdaObject, FakeRect
+
+		fake_nvda.api.navigator = FakeNvdaObject(FakeRect(30, 40, 200, 100))
+		rect = fake_nvda.plugin._resolve_rect("auto")
+		assert rect == (30, 40, 200, 100)
+
+	def test_auto_falls_back_to_window_for_desktop(self, fake_nvda):
+		from conftest import FakeNvdaObject, FakeRect
+
+		# Navigator pointing at the desktop is not a usable region.
+		fake_nvda.api.navigator = FakeNvdaObject(FakeRect(0, 0, 1920, 1080))
+		rect = fake_nvda.plugin._resolve_rect("auto")
+		assert rect == (10, 20, 800, 600)
+
+	def test_unusable_region_announces(self, fake_nvda):
+		from conftest import FakeNvdaObject
+
+		fake_nvda.api.foreground = FakeNvdaObject(None)
+		fake_nvda.plugin._ocr("window")
+		assert fake_nvda.ui.messages
+		assert "Nothing to OCR" in fake_nvda.ui.messages[-1]
+
+
+class TestOcrFlow:
+	def test_recognize_wires_content_recog(self, fake_nvda):
+		plugin = fake_nvda.plugin
+		received = []
+		plugin._recognize((1, 2, 300, 200), received.append)
+		assert len(FakeUwpOcr.calls) == 1
+		pixels, img_info, callback = FakeUwpOcr.calls[0]
+		assert (img_info.recogWidth, img_info.recogHeight) == (300, 200)
+		assert callback is not None
+
+	def test_full_flow_shows_browse_mode_html(self, fake_nvda):
+		plugin = fake_nvda.plugin
+		FakeUwpOcr.result_data = load_fixture_lines("quarterly_report")
+		plugin._ocr("window")
+		assert len(fake_nvda.ui.browse_calls) == 1
+		call = fake_nvda.ui.browse_calls[0]
+		assert call["isHtml"] is True
+		assert call["closeButton"] is True
+		assert call["copyButton"] is True
+		assert "<h1>Quarterly Report</h1>" in call["message"]
+		assert '<th scope="col">Name</th>' in call["message"]
+		# QA summary is announced.
+		assert any("headings" in m for m in fake_nvda.ui.messages)
+		# Document is kept for BRF export.
+		assert plugin._last_document is not None
+		assert plugin._last_document.word_count == 21
+
+	def test_ocr_error_is_announced(self, fake_nvda):
+		plugin = fake_nvda.plugin
+		plugin._on_ocr_result("window", RuntimeError("engine exploded"))
+		assert any("OCR failed" in m for m in fake_nvda.ui.messages)
+
+	def test_empty_result_announced(self, fake_nvda):
+		plugin = fake_nvda.plugin
+		plugin._on_ocr_result("window", type("R", (), {"data": []})())
+		assert any("No text found" in m for m in fake_nvda.ui.messages)
+		assert plugin._last_document is None
+
+
+class TestBrfExport:
+	def test_copy_brf_without_result(self, fake_nvda):
+		fake_nvda.plugin.script_copyBrf(None)
+		assert any("Run a structured OCR first" in m for m in fake_nvda.ui.messages)
+		assert fake_nvda.api.copied == []
+
+	def test_copy_brf_after_ocr(self, fake_nvda, monkeypatch):
+		import structuredOCR.brf as brf_module
+
+		monkeypatch.setattr(
+			brf_module,
+			"translate_to_brf",
+			lambda text, table_chain: (text.upper(), table_chain[0]),
+		)
+		plugin = fake_nvda.plugin
+		FakeUwpOcr.result_data = load_fixture_lines("quarterly_report")
+		plugin._ocr("window")
+		plugin.script_copyBrf(None)
+		assert len(fake_nvda.api.copied) == 1
+		assert "QUARTERLY REPORT" in fake_nvda.api.copied[0]
+		assert any("BRF copied" in m for m in fake_nvda.ui.messages)
+
+	def test_copy_brf_failure_is_graceful(self, fake_nvda, monkeypatch):
+		import structuredOCR.brf as brf_module
+
+		def boom(text, table_chain):
+			raise RuntimeError("liblouis missing")
+
+		monkeypatch.setattr(brf_module, "translate_to_brf", boom)
+		plugin = fake_nvda.plugin
+		FakeUwpOcr.result_data = load_fixture_lines("quarterly_report")
+		plugin._ocr("window")
+		plugin.script_copyBrf(None)
+		assert any("Braille translation failed" in m for m in fake_nvda.ui.messages)
+
+	def test_auto_copy_brf_setting(self, fake_nvda, monkeypatch):
+		import structuredOCR.brf as brf_module
+
+		monkeypatch.setattr(
+			brf_module,
+			"translate_to_brf",
+			lambda text, table_chain: (text, table_chain[0]),
+		)
+		fake_nvda.config.conf.values["autoCopyBrf"] = True
+		plugin = fake_nvda.plugin
+		FakeUwpOcr.result_data = load_fixture_lines("quarterly_report")
+		plugin._ocr("window")
+		assert len(fake_nvda.api.copied) == 1
+
+	def test_save_brf_to_file(self, fake_nvda, tmp_path, monkeypatch):
+		import structuredOCR.brf as brf_module
+		from conftest import FakeFileDialog
+
+		monkeypatch.setattr(
+			brf_module,
+			"translate_to_brf",
+			lambda text, table_chain: (text, table_chain[0]),
+		)
+		target = tmp_path / "out.brf"
+		plugin = fake_nvda.plugin
+		FakeUwpOcr.result_data = load_fixture_lines("quarterly_report")
+		plugin._ocr("window")
+
+		# Patch the plugin's wx reference to our controllable dialog.
+		dialog = FakeFileDialog.__new__(FakeFileDialog)
+		dialog.outcome_path = str(target)
+		dialog.destroyed = False
+		dialog.ShowModal = lambda: fake_nvda.wx.ID_OK
+		dialog.GetPath = lambda: str(target)
+		dialog.Destroy = lambda: setattr(dialog, "destroyed", True)
+		monkeypatch.setattr(fake_nvda.wx, "FileDialog", lambda *a, **kw: dialog)
+		plugin.script_saveBrfFile(None)
+		assert target.read_text(encoding="utf-8").startswith("Quarterly")
+		assert any("BRF file saved" in m for m in fake_nvda.ui.messages)
+
+	def test_save_brf_cancelled(self, fake_nvda, tmp_path, monkeypatch):
+		import structuredOCR.brf as brf_module
+		from conftest import FakeFileDialog
+
+		monkeypatch.setattr(
+			brf_module,
+			"translate_to_brf",
+			lambda text, table_chain: (text, table_chain[0]),
+		)
+		plugin = fake_nvda.plugin
+		FakeUwpOcr.result_data = load_fixture_lines("quarterly_report")
+		plugin._ocr("window")
+
+		dialog = FakeFileDialog.__new__(FakeFileDialog)
+		dialog.ShowModal = lambda: fake_nvda.wx.ID_CANCEL
+		dialog.Destroy = lambda: None
+		monkeypatch.setattr(fake_nvda.wx, "FileDialog", lambda *a, **kw: dialog)
+		plugin.script_saveBrfFile(None)
+		assert not any("BRF file saved" in m for m in fake_nvda.ui.messages)
+
+
+class TestOcrRegionSetting:
+	def test_ocr_region_uses_configured_mode(self, fake_nvda, monkeypatch):
+		plugin = fake_nvda.plugin
+		fake_nvda.config.conf.values["regionMode"] = "screen"
+		captured = []
+		monkeypatch.setattr(plugin, "_recognize", lambda rect, cb: captured.append(rect))
+		plugin.script_ocrRegion(None)
+		assert captured == [(0, 0, 1920, 1080)]
+
+
+class TestFailurePaths:
+	def test_qa_message_includes_warnings(self, fake_nvda):
+		import structuredOCR as mod
+		from structuredOCR.structurer import QaSummary
+
+		summary = QaSummary(
+			headings=0,
+			paragraphs=4,
+			list_blocks=0,
+			list_items=0,
+			tables=0,
+			table_rows=0,
+			words=50,
+			warnings=("No headings were detected.",),
+		)
+		text = mod._qa_message(summary)
+		assert text.endswith(". No headings were detected.")
+
+	def test_register_config_survives_broken_spec(self, fake_nvda, monkeypatch):
+		import structuredOCR as mod
+
+		class BrokenConf:
+			@property
+			def spec(self):
+				raise RuntimeError("config not ready")
+
+		monkeypatch.setattr(mod, "config", type("C", (), {"conf": BrokenConf()}))
+		fake_nvda.log.reset()
+		mod._register_config()  # must not raise
+		assert fake_nvda.log.records, "expected a logged warning"
+
+	def test_auto_handles_desktop_query_failure(self, fake_nvda, monkeypatch):
+		from conftest import FakeNvdaObject, FakeRect
+
+		def boom():
+			raise RuntimeError("desktop gone")
+
+		fake_nvda.api.getDesktopObject = boom
+		fake_nvda.api.navigator = FakeNvdaObject(FakeRect(30, 40, 200, 100))
+		# Navigator cannot be validated without a desktop, so the plugin
+		# falls back to the foreground window.
+		rect = fake_nvda.plugin._resolve_rect("auto")
+		assert rect == (10, 20, 800, 600)
+
+	def test_recognize_start_failure_announced(self, fake_nvda, monkeypatch):
+		plugin = fake_nvda.plugin
+
+		def boom(rect, cb):
+			raise RuntimeError("no recognizer")
+
+		monkeypatch.setattr(plugin, "_recognize", boom)
+		plugin._ocr("window")
+		assert any("OCR failed to start" in m for m in fake_nvda.ui.messages)
+
+	def test_save_brf_write_failure_announced(self, fake_nvda, monkeypatch):
+		import structuredOCR.brf as brf_module
+		from conftest import FakeFileDialog
+
+		monkeypatch.setattr(
+			brf_module,
+			"translate_to_brf",
+			lambda text, table_chain: (text, table_chain[0]),
+		)
+		plugin = fake_nvda.plugin
+		FakeUwpOcr.result_data = load_fixture_lines("quarterly_report")
+		plugin._ocr("window")
+
+		dialog = FakeFileDialog.__new__(FakeFileDialog)
+		dialog.ShowModal = lambda: fake_nvda.wx.ID_OK
+		dialog.GetPath = lambda: r"Z:\no-such-dir\out.brf"
+		dialog.Destroy = lambda: None
+		monkeypatch.setattr(fake_nvda.wx, "FileDialog", lambda *a, **kw: dialog)
+		plugin.script_saveBrfFile(None)
+		assert any("Could not write" in m for m in fake_nvda.ui.messages)
+
+
+class TestScriptDelegation:
+	def test_script_ocr_screen_delegates(self, fake_nvda, monkeypatch):
+		captured = []
+		monkeypatch.setattr(fake_nvda.plugin, "_ocr", lambda region: captured.append(region))
+		fake_nvda.plugin.script_ocrScreen(None)
+		assert captured == ["screen"]
+
+	def test_script_ocr_window_delegates(self, fake_nvda, monkeypatch):
+		captured = []
+		monkeypatch.setattr(fake_nvda.plugin, "_ocr", lambda region: captured.append(region))
+		fake_nvda.plugin.script_ocrWindow(None)
+		assert captured == ["window"]

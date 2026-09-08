@@ -48,7 +48,14 @@ class Word:
 		return self.y + self.height / 2.0
 
 
-def words_from_ocr_lines(lines: Iterable[Iterable[Mapping]]) -> list[Word]:
+def _to_float(value: object) -> float:
+	"""Convert an OCR numeric field, rejecting anything non-numeric."""
+	if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+		raise ValueError(f"not numeric: {value!r}")
+	return float(value)
+
+
+def words_from_ocr_lines(lines: Iterable[Iterable[Mapping[str, object]]]) -> list[Word]:
 	"""Flatten contentRecog LinesWordsResult-style data into Words.
 
 	UwpOcr results are shaped ``[[{"text", "x", "y", "width", "height"}, ...],
@@ -64,11 +71,11 @@ def words_from_ocr_lines(lines: Iterable[Iterable[Mapping]]) -> list[Word]:
 					continue
 				words.append(
 					Word(
-						text=text,
-						x=float(w["x"]),
-						y=float(w["y"]),
-						width=float(w["width"]),
-						height=float(w["height"]),
+						text=text.strip(),
+						x=_to_float(w["x"]),
+						y=_to_float(w["y"]),
+						width=_to_float(w["width"]),
+						height=_to_float(w["height"]),
 					)
 				)
 			except (KeyError, TypeError, ValueError):
@@ -172,6 +179,7 @@ class Tuning:
 	caps_max_words: int = 10
 	caps_max_chars: int = 60
 	column_tolerance_factor: float = 0.6
+	column_gap_min_factor: float = 0.8
 	table_min_columns: int = 2
 	table_gap_factor: float = 2.0
 	header_height_factor: float = 1.1
@@ -212,7 +220,7 @@ class _HeadingDraft:
 	height: float
 
 
-_Intermediate = _HeadingDraft | Paragraph | ListBlock | Table
+_Intermediate = Paragraph | ListBlock | Table
 
 
 # --------------------------------------------------------------------------- #
@@ -307,10 +315,7 @@ def _cluster_lines(words: Sequence[Word], tuning: Tuning) -> list[_Line]:
 		overlap = min(w.end_y, line_bottom) - max(w.y, line_top)
 		smaller = min(w.height, line_height)
 		height_ratio = max(w.height, line_height) / min(w.height, line_height)
-		if (
-			overlap >= smaller * tuning.line_min_overlap
-			and height_ratio <= tuning.line_max_height_ratio
-		):
+		if overlap >= smaller * tuning.line_min_overlap and height_ratio <= tuning.line_max_height_ratio:
 			line.append(w)
 		else:
 			clusters.append([w])
@@ -336,8 +341,23 @@ def _cluster_lines(words: Sequence[Word], tuning: Tuning) -> list[_Line]:
 # --------------------------------------------------------------------------- #
 
 
-def _column_starts(line: _Line) -> list[float]:
-	return [w.x for w in line.words]
+def _column_starts(line: _Line, body_height: float, tuning: Tuning) -> list[float]:
+	"""X positions where a column plausibly starts in this line.
+
+	A word start is a column boundary when the gap before it is at least
+	``column_gap_min_factor`` body heights; a mere word space is not. The
+	first word always starts a (leftmost) column. Without this rule, prose
+	lines align at ordinary word starts by chance and get mistaken for
+	tables.
+	"""
+	min_gap = body_height * tuning.column_gap_min_factor
+	starts = [line.words[0].x]
+	prev = line.words[0]
+	for w in line.words[1:]:
+		if w.x - prev.end_x >= min_gap:
+			starts.append(w.x)
+		prev = w
+	return starts
 
 
 def _count_aligned(a: Sequence[float], b: Sequence[float], tol: float) -> int:
@@ -345,8 +365,17 @@ def _count_aligned(a: Sequence[float], b: Sequence[float], tol: float) -> int:
 	return sum(1 for x in a if any(abs(x - y) <= tol for y in b))
 
 
-def _aligned(line_a: _Line, line_b: _Line, tol: float, min_shared: int) -> bool:
-	return _count_aligned(_column_starts(line_a), _column_starts(line_b), tol) >= min_shared
+def _aligned(
+	line_a: _Line,
+	line_b: _Line,
+	tol: float,
+	min_shared: int,
+	body_height: float,
+	tuning: Tuning,
+) -> bool:
+	starts_a = _column_starts(line_a, body_height, tuning)
+	starts_b = _column_starts(line_b, body_height, tuning)
+	return _count_aligned(starts_a, starts_b, tol) >= min_shared
 
 
 def _cluster_column_centers(xs: Sequence[float], tol: float) -> list[float]:
@@ -385,7 +414,7 @@ def _table_run_end(
 			break
 		if line.y0 - lines[end - 1].y1 > body_height * tuning.table_gap_factor:
 			break
-		if not _aligned(lines[end - 1], line, tol, tuning.table_min_columns):
+		if not _aligned(lines[end - 1], line, tol, tuning.table_min_columns, body_height, tuning):
 			break
 		end += 1
 	return end
@@ -393,7 +422,7 @@ def _table_run_end(
 
 def _build_table(run: Sequence[_Line], body_height: float, tuning: Tuning) -> Table:
 	tol = body_height * tuning.column_tolerance_factor
-	all_starts = [x for line in run for x in _column_starts(line)]
+	all_starts = [x for line in run for x in _column_starts(line, body_height, tuning)]
 	centers = _cluster_column_centers(all_starts, tol)
 	rows: list[tuple[str, ...]] = []
 	for line in run:
@@ -425,9 +454,7 @@ def _make_heading_check(body_height: float, tuning: Tuning) -> Callable[[_Line],
 	return is_heading
 
 
-def _starts_paragraph(
-	prev: _Line, line: _Line, body_height: float, tuning: Tuning
-) -> bool:
+def _starts_paragraph(prev: _Line, line: _Line, body_height: float, tuning: Tuning) -> bool:
 	"""True when ``line`` begins a new paragraph instead of continuing."""
 	gap = line.y0 - prev.y1
 	if gap > body_height * tuning.gap_line_factor:
@@ -436,14 +463,21 @@ def _starts_paragraph(
 
 
 def _join_paragraph(lines: Sequence[_Line]) -> str:
-	"""Join line texts, repairing hyphenation at line ends."""
+	"""Join line texts, repairing hyphenation.
+
+	Hyphen repair covers two OCR realities: a word broken across lines
+	(``reconstruc-`` ending one line, ``tion`` starting the next) and the
+	same break captured within one OCR line (``reconstruc- tion``). Only a
+	lowercase-letter hyphen before a lowercase continuation is joined.
+	"""
 	text = lines[0].text
 	for line in lines[1:]:
 		if text.endswith("-") and line.text[:1].islower():
 			text = text[:-1] + line.text
 		else:
 			text = text + " " + line.text
-	return text
+	# Intra-line break: "reconstruc- tion" -> "reconstruction".
+	return re.sub(r"(?<=[a-z])-\s+(?=[a-z])", "", text)
 
 
 def _assign_heading_levels(drafts: Sequence[_HeadingDraft], tuning: Tuning) -> list[int]:
@@ -519,13 +553,12 @@ def build_document(
 		if i + 1 >= len(lines):
 			return False
 		a, b = lines[i], lines[i + 1]
-		return (
-			not is_heading(a)
-			and not is_list(a)
-			and not is_heading(b)
-			and not is_list(b)
-			and _aligned(a, b, tol, t.table_min_columns)
-		)
+		# Two consecutive lines sharing at least table_min_columns column
+		# starts are overwhelmingly tabular. Heading-sized lines are NOT a
+		# veto here: a table's first row is often taller than the body (it
+		# becomes the header row). Runs still end at headings/lists (see
+		# _table_run_end).
+		return not is_list(a) and not is_list(b) and _aligned(a, b, tol, t.table_min_columns, body_height, t)
 
 	intermediate: list[_Intermediate] = []
 	heading_slots: set[int] = set()  # indexes into intermediate
@@ -538,7 +571,8 @@ def build_document(
 			end = _table_run_end(lines, i, body_height, t, is_heading, is_list)
 			run = lines[i:end]
 			centers = _cluster_column_centers(
-				[x for ln in run for x in _column_starts(ln)], tol
+				[x for ln in run for x in _column_starts(ln, body_height, t)],
+				tol,
 			)
 			if len(centers) >= t.table_min_columns:
 				intermediate.append(_build_table(run, body_height, t))
@@ -557,6 +591,13 @@ def build_document(
 					break
 				items.append((lines[j], next_parse))
 				j += 1
+			if len(items) == 1 and parsed.ordered is None:
+				# A lone line whose marker is merely ambiguous ("I. M. Pei")
+				# stays a paragraph; lists need a sibling item or a clear
+				# marker.
+				intermediate.append(Paragraph(line.text))
+				i = j
+				continue
 			intermediate.append(_build_list_block(items, body_height, t))
 			i = j
 			continue
@@ -640,9 +681,7 @@ def summarize(document: Document) -> QaSummary:
 		)
 	for idx, table in enumerate(tables, start=1):
 		if any(not cell for row in table.rows for cell in row):
-			warnings.append(
-				f"Table {idx} has empty cells; some column positions may be wrong."
-			)
+			warnings.append(f"Table {idx} has empty cells; some column positions may be wrong.")
 	return QaSummary(
 		headings=headings,
 		paragraphs=paragraphs,

@@ -89,7 +89,31 @@ strict = true
 files = ["addon/globalPlugins/structuredOCR"]
 exclude = ["site_scons", "spike"]
 
+# NVDA runtime modules provide no stubs; the plugin glue (__init__.py)
+# subclasses NVDA base classes and is checked in non-strict mode.
 [[tool.mypy.overrides]]
-module = ["structuredOCR.*"]
-# Plugin modules execute inside NVDA's runtime; NVDA provides no stubs.
+module = [
+	"globalPluginHandler",
+	"gui",
+	"wx",
+	"logHandler",
+	"api",
+	"config",
+	"screenBitmap",
+	"ui",
+	"contentRecog",
+	"louisHelper",
+]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "structuredOCR"
+# Per-module options layer on top of the global strict bundle, so the
+# NVDA-boundary relaxations must each be named explicitly.
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+disallow_subclassing_any = false
+disallow_untyped_calls = false
+disallow_any_generics = false
+warn_return_any = false
+check_untyped_defs = true

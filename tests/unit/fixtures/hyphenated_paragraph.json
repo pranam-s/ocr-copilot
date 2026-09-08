@@ -1,0 +1,61 @@
+{
+  "description": "A paragraph split over two lines with a hyphenated break (reconstruc-tion).",
+  "words": [
+    {
+      "text": "We",
+      "x": 0,
+      "y": 0,
+      "width": 18,
+      "height": 11
+    },
+    {
+      "text": "started",
+      "x": 24,
+      "y": 0,
+      "width": 48,
+      "height": 11
+    },
+    {
+      "text": "the",
+      "x": 78,
+      "y": 0,
+      "width": 22,
+      "height": 11
+    },
+    {
+      "text": "reconstruc-",
+      "x": 106,
+      "y": 0,
+      "width": 76,
+      "height": 11
+    },
+    {
+      "text": "tion",
+      "x": 0,
+      "y": 18,
+      "width": 28,
+      "height": 11
+    },
+    {
+      "text": "today",
+      "x": 34,
+      "y": 18,
+      "width": 36,
+      "height": 11
+    },
+    {
+      "text": "with",
+      "x": 76,
+      "y": 18,
+      "width": 30,
+      "height": 11
+    },
+    {
+      "text": "hope",
+      "x": 112,
+      "y": 18,
+      "width": 34,
+      "height": 11
+    }
+  ]
+}
