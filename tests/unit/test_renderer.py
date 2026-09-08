@@ -2,6 +2,7 @@
 
 import html as html_module
 
+from conftest import load_fixture
 from structuredOCR.renderer import render_html_fragment
 from structuredOCR.structurer import (
 	Document,
@@ -10,6 +11,7 @@ from structuredOCR.structurer import (
 	ListItem,
 	Paragraph,
 	Table,
+	build_document,
 )
 
 
@@ -195,3 +197,44 @@ def test_text_is_escaped_in_all_blocks():
 
 def test_empty_document_renders_empty_fragment():
 	assert render_html_fragment(Document(blocks=(), word_count=0)) == ""
+
+
+def test_empty_list_block_renders_empty_list():
+	doc = Document(blocks=(ListBlock(items=(), ordered=True),), word_count=0)
+	assert render_html_fragment(doc) == "<ol></ol>"
+
+
+def test_table_is_not_the_final_block():
+	doc = Document(
+		blocks=(
+			Paragraph("before"),
+			Table(rows=(("a", "b"),), header_rows=0),
+			Paragraph("after"),
+		),
+		word_count=3,
+	)
+	page = render_html_fragment(doc)
+	assert page == "<p>before</p><table><tbody><tr><td>a</td><td>b</td></tr></tbody></table><p>after</p>"
+
+
+# --------------------------------------------------------------------------- #
+# Golden fixtures: word-box JSON in, exact HTML out
+# --------------------------------------------------------------------------- #
+
+
+def test_golden_quarterly_report_html():
+	doc = build_document(load_fixture("quarterly_report"))
+	assert render_html_fragment(doc) == (
+		"<h1>Quarterly Report</h1><h2>Revenue</h2><p>Grew by four percent</p>"
+		"<table><thead><tr>"
+		'<th scope="col">Name</th><th scope="col">Qty</th><th scope="col">Price</th>'
+		"</tr></thead><tbody>"
+		"<tr><td>Apples</td><td>3</td><td>5</td></tr>"
+		"<tr><td>Pears</td><td>12</td><td>7</td></tr>"
+		"</tbody></table><ol><li>first item</li><li>second</li></ol>"
+	)
+
+
+def test_golden_nested_list_html():
+	doc = build_document(load_fixture("nested_list"))
+	assert render_html_fragment(doc) == ("<ul><li>outer<ul><li>inner</li></ul></li><li>again</li></ul>")

@@ -93,6 +93,12 @@ class TestAdapter:
 		words = words_from_ocr_lines([[{"text": "no-box"}, {"x": 1, "y": 2}], ["junk", 5, None]])
 		assert words == []
 
+	def test_words_from_ocr_lines_non_numeric_geometry_skipped(self):
+		# A non-numeric OCR field raises inside the adapter and the whole
+		# word is skipped instead of poisoning the document.
+		words = words_from_ocr_lines([[{"text": "ok", "x": None, "y": 2, "width": 3, "height": 4}]])
+		assert words == []
+
 
 # --------------------------------------------------------------------------- #
 # Headings
@@ -267,6 +273,40 @@ class TestTables:
 		assert isinstance(doc.blocks[1], Heading)
 		assert doc.blocks[1].text == "Section"
 
+	def test_table_ends_when_column_alignment_fails(self):
+		# Two aligned rows start a table; a third line whose column starts
+		# drifted beyond tolerance ends the run instead of joining it.
+		def row(y, x0=0, x1=150):
+			return [W("a", x0, y, 40, 11), W("b", x1, y, 30, 11)]
+
+		words = row(0) + row(13) + row(26, 10, 160)
+		doc = build_document(words)
+		tables = [b for b in doc.blocks if isinstance(b, Table)]
+		assert len(tables) == 1
+		assert tables[0].rows == (("a", "b"), ("a", "b"))
+		# The misaligned line degrades to a paragraph, not data loss.
+		assert [b.text for b in doc.blocks if isinstance(b, Paragraph)] == ["a b"]
+
+	def test_degenerate_column_cluster_degrades_to_paragraphs(self):
+		# Pathological tuning: lines "align" (each start has a partner
+		# within tolerance) but all starts cluster into ONE column center.
+		# The table guard rejects it and every word survives as prose.
+		tuning = Tuning(column_tolerance_factor=3.35, column_gap_min_factor=0.5)
+		words = [
+			W("aa", 0, 0, 10, 12),
+			W("bb", 60, 0, 10, 12),
+			W("cc", 30, 13, 10, 12),
+			W("dd", 90, 13, 10, 12),
+		]
+		doc = build_document(words, tuning=tuning)
+		assert not any(isinstance(b, Table) for b in doc.blocks)
+		assert [b.text for b in doc.blocks] == ["aa bb", "cc dd"]
+
+	def test_column_center_cluster_flush_of_empty_input(self):
+		from structuredOCR.structurer import _cluster_column_centers
+
+		assert _cluster_column_centers([], 5.0) == []
+
 
 # --------------------------------------------------------------------------- #
 # Lists
@@ -321,6 +361,12 @@ class TestLists:
 		words = line("- first", 0, 0) + line("- second", 0, 60)
 		doc = build_document(words)
 		assert len(doc.blocks) == 2
+
+	def test_list_run_ends_at_non_list_line(self):
+		words = line("- first item", 0, 0) + line("plain text here", 0, 18) + line("- second item", 0, 36)
+		doc = build_document(words)
+		kinds = [type(b).__name__ for b in doc.blocks]
+		assert kinds == ["ListBlock", "Paragraph", "ListBlock"]
 
 	def test_nested_levels_by_indent(self):
 		doc = build_document(load_fixture("nested_list"))
@@ -388,6 +434,10 @@ class TestLinearize:
 	def test_table_rows_piped(self):
 		doc = Document(blocks=(Table(rows=(("a", "b"), ("c", "")), header_rows=0),), word_count=2)
 		assert linearize(doc) == "a | b\nc | "
+
+	def test_table_with_no_rows_linearizes_to_nothing(self):
+		doc = Document(blocks=(Table(rows=(), header_rows=0),), word_count=0)
+		assert linearize(doc) == ""
 
 
 class TestSummarize:

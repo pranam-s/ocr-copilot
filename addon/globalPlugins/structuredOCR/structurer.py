@@ -263,12 +263,8 @@ def _parse_list_marker(line_text: str) -> _ListParse | None:
 		return None
 	first, rest = tokens[0], tokens[1:]
 	if _is_bullet_marker(first):
-		if not rest:
-			return None
 		return _ListParse(text=" ".join(rest), marker=first, ordered=False)
 	if not _ORDERED_MARKER_RE.match(first):
-		return None
-	if not rest:
 		return None
 	if _CAPS_ENUM_RE.match(first) and not _DIGIT_OR_LOWER_RE.match(first):
 		return _ListParse(text=" ".join(rest), marker=first, ordered=None)

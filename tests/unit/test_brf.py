@@ -169,3 +169,15 @@ def test_document_to_brf_default_chain_passed(monkeypatch):
 	# The default translator lambda closes over the requested chain.
 	assert captured["text"] == "Hello"
 	assert captured["chain"] == ("custom.ctb",)
+
+
+def test_golden_brf_from_measured_liblouis_cells(monkeypatch):
+	# Golden: the cell sequence here was measured live from NVDA 2026.2's
+	# liblouis 3.37.0 for en-ueb-g1.ctb (ADR-0003 / spike probe), i.e.
+	# real BRF ASCII: ",hello world #abc" for "Hello world 123".
+	measured = [44, 104, 101, 108, 108, 111, 32, 119, 111, 114, 108, 100, 32, 35, 97, 98, 99]
+	fake = FakeLouisHelper(cells_by_text={"Hello world 123": measured})
+	monkeypatch.setitem(__import__("sys").modules, "louisHelper", fake)
+	doc = Document(blocks=(Paragraph("Hello world 123"),), word_count=3)
+	brf_text, table = brf.document_to_brf(doc)
+	assert (brf_text, table) == (",hello world #abc", "en-ueb-g1.ctb")
