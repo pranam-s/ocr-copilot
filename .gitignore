@@ -24,3 +24,4 @@ addon/doc/*.css
 # Editor
 .vscode/
 .idea/
+.hypothesis/
