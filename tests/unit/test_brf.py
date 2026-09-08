@@ -1,5 +1,7 @@
 # Unit tests for the BRF exporter (pure core + faked louisHelper).
 
+from pathlib import Path
+
 import pytest
 
 from structuredOCR import brf
@@ -30,8 +32,45 @@ def test_cells_to_brf_brf_ascii_encoding():
 
 
 def test_cells_to_brf_dots_byte_encoding():
-	# UEB 'h' = dots 125 = 19 -> BRF ASCII '3' (0x20 + 19); 'a' = 1 -> '!'
-	assert brf.cells_to_brf([19, 1], brf.ENCODING_DOTS_BYTE) == "3!"
+	# Dots decoded via the en-us-brf.dis table: dots 125 -> 'H', dot 1 -> 'A'.
+	assert brf.cells_to_brf([19, 1], brf.ENCODING_DOTS_BYTE) == "HA"
+
+
+def test_cells_to_brf_dots_byte_hello_word():
+	# "Hello" in UEB g1: capital sign (dots 6), then h e l l o.
+	cells = [32, 19, 17, 7, 7, 21]
+	assert brf.cells_to_brf(cells, brf.ENCODING_DOTS_BYTE) == ",HELLO"
+
+
+def test_cells_to_brf_dots_byte_rejects_8dot_cells():
+	# Dots 7-8 have no 6-dot BRF character; corrupting silently is worse
+	# than failing loudly (the plugin announces translation failure).
+	with pytest.raises(ValueError, match="dots 7-8"):
+		brf.cells_to_brf([64], brf.ENCODING_DOTS_BYTE)
+
+
+def test_brf_dots_table_covers_all_6dot_cells():
+	# The embedded table must be a complete, unique 6-dot map.
+	assert sorted(brf._BRF_FROM_DOTS) == list(range(64))
+
+
+def test_brf_dots_table_matches_dis_file_on_this_machine():
+	# When NVDA's bundled en-us-brf.dis is present (owner's machine, not
+	# CI), the embedded table must be identical to it, row for row.
+	dis_path = Path(r"C:\Program Files\NVDA\louis\tables\en-us-brf.dis")
+	if not dis_path.is_file():
+		pytest.skip("NVDA liblouis tables not installed on this machine")
+	embedded = dict(brf._BRF_FROM_DOTS)
+	from_disk: dict[int, str] = {}
+	for raw in dis_path.read_text(encoding="utf-8").splitlines():
+		parts = raw.split()
+		if len(parts) != 3 or parts[0] != "display":
+			continue
+		char, dots = parts[1], parts[2]
+		value = 0 if dots == "0" else sum(1 << (int(d) - 1) for d in dots)
+		char = {"\\s": " ", "\\\\": "\\"}.get(char, char)  # liblouis escapes
+		from_disk[value] = char
+	assert from_disk == embedded
 
 
 def test_cells_to_brf_masks_high_bits():
@@ -75,8 +114,8 @@ def test_translate_to_brf_dots_byte_runtime(monkeypatch):
 	fake = type("L", (), {"translate": staticmethod(translate)})()
 	monkeypatch.setitem(__import__("sys").modules, "louisHelper", fake)
 	text, table = brf.translate_to_brf("He")
-	# 32 -> ' ' + 0x20 = '@' (capital sign), 19 -> '3', 17 -> '1'
-	assert text == "@31"
+	# 32 (dots 6, capital sign) -> ',', 19 (dots 125) -> 'H', 17 (dots 15) -> 'E'
+	assert text == ",HE"
 	assert table == "en-ueb-g1.ctb"
 
 

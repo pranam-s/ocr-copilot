@@ -9,15 +9,18 @@
 # Encoding note (verified empirically on NVDA 2026.2, liblouis 3.37.0 —
 # see docs/adr/0003-brf-cell-encoding.md and spike/probe_louis*.py):
 # louisHelper.translate() returns ints that on current builds are already
-# BRF ASCII codepoints (the classic North American .brf character set:
-# letters a-j double as digits 1-0 after a number sign, the capital sign
-# is ","). On older builds the same call returns raw liblouis dot bytes
-# (bit 0 = dot 1 ... bit 7 = dot 8), where BRF ASCII = chr(0x20 + cell).
-# We probe at runtime with a single-cell word and pick the right decode.
+# BRF ASCII codepoints (the classic North American .brf character set).
+# If a build ever returns raw liblouis dot bytes instead (bit 0 = dot 1
+# ... bit 6 = dot 6), cells are decoded through the dots→character table
+# of liblouis's own ``en-us-brf.dis`` BRF display table (bundled with
+# NVDA), not through an arithmetic formula — the historical
+# ``chr(0x20 + cell)`` guess was wrong for letters (dots 1-2-5 is 'H',
+# not '3'; amended in ADR-0003). We probe at runtime with a single-cell
+# word and pick the right decode.
 
 """BRF export for reconstructed OCR documents."""
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 
 from .structurer import Document, linearize
 
@@ -37,16 +40,104 @@ DEFAULT_TABLE_CHAIN: tuple[str, ...] = (
 	"en-us-g1.ctb",
 )
 
+# Verbatim dots→character rows of liblouis's ``en-us-brf.dis`` (the BRF
+# display table bundled with NVDA and upstream liblouis), in file order.
+# Each pair is (dots as written in the .dis file, character); the numeric
+# cell value (dot 1 = 1 … dot 6 = 32) is computed by _dots(), so this
+# table can be diffed against the .dis file by eye.
+_BRF_DOTS_ROWS: tuple[tuple[str, str], ...] = (
+	("", " "),  # display \s 0
+	("1", "A"),
+	("12", "B"),
+	("14", "C"),
+	("145", "D"),
+	("15", "E"),
+	("124", "F"),
+	("1245", "G"),
+	("125", "H"),
+	("24", "I"),
+	("245", "J"),
+	("13", "K"),
+	("123", "L"),
+	("134", "M"),
+	("1345", "N"),
+	("135", "O"),
+	("1234", "P"),
+	("12345", "Q"),
+	("1235", "R"),
+	("234", "S"),
+	("2345", "T"),
+	("136", "U"),
+	("1236", "V"),
+	("2456", "W"),
+	("1346", "X"),
+	("13456", "Y"),
+	("1356", "Z"),
+	("356", "0"),
+	("2", "1"),
+	("23", "2"),
+	("25", "3"),
+	("256", "4"),
+	("26", "5"),
+	("235", "6"),
+	("2356", "7"),
+	("236", "8"),
+	("35", "9"),
+	("3", "'"),
+	("4", "@"),
+	("5", '"'),
+	("6", ","),
+	("16", "*"),
+	("34", "/"),
+	("36", "-"),
+	("45", "^"),
+	("46", "."),
+	("56", ";"),
+	("126", "<"),
+	("146", "%"),
+	("156", ":"),
+	("246", "["),
+	("345", ">"),
+	("346", "+"),
+	("456", "_"),
+	("1246", "$"),
+	("1256", "\\"),
+	("1456", "?"),
+	("2346", "!"),
+	("3456", "#"),
+	("12346", "&"),
+	("12356", "("),
+	("12456", "]"),
+	("23456", ")"),
+	("123456", "="),
+)
+
+
+def _dots(dots: str) -> int:
+	"""Numeric cell value for a .dis-style dots string ("125" → 19)."""
+	return sum(1 << (int(d) - 1) for d in dots)
+
+
+_BRF_FROM_DOTS: Mapping[int, str] = {_dots(d): ch for d, ch in _BRF_DOTS_ROWS}
+
 
 def cells_to_brf(cells: Sequence[int], encoding: EncodingName) -> str:
-	"""Map liblouis output cells to a BRF ASCII string."""
+	"""Map liblouis output cells to a BRF ASCII string.
+
+	In ``dots_byte`` mode a cell with dots 7-8 set has no 6-dot BRF
+	character; that raises rather than silently corrupting the export.
+	"""
 	out: list[str] = []
 	for cell in cells:
 		value = int(cell) & 0xFF
 		if encoding == ENCODING_BRF_ASCII:
 			out.append(chr(value))
 		elif encoding == ENCODING_DOTS_BYTE:
-			out.append(chr(0x20 + value))
+			char = _BRF_FROM_DOTS.get(value)
+			if char is None:
+				msg = f"cell {value} uses dots 7-8; not representable in 6-dot BRF"
+				raise ValueError(msg)
+			out.append(char)
 		else:
 			msg = f"unknown cell encoding: {encoding!r}"
 			raise ValueError(msg)

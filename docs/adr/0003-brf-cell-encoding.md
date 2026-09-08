@@ -1,6 +1,7 @@
 # ADR-0003: BRF cell encoding must be detected at runtime
 
-Date: 2026-09-08. Status: accepted. Evidence: `spike/probe_louis.py`,
+Date: 2026-09-08. Status: accepted; **amended 2026-09-09** (dots_byte
+mapping; see Amendment below). Evidence: `spike/probe_louis.py`,
 `spike/probe_louis2.py`, `spike/report.txt` (LOUIS-RESULT line).
 
 ## Context
@@ -42,3 +43,27 @@ cells coming out of `louisHelper.translate` are BRF ASCII codepoints.
 - The probe's ambiguity handling is deliberately conservative: an
   undecidable probe picks the convention that is *documented*, not the
   one that happens to be installed here.
+
+## Amendment (2026-09-09): the dots_byte mapping was wrong
+
+The production-readiness audit caught an arithmetic error in the
+fallback: the original text claimed raw dot bytes decode as
+`chr(0x20 + cell)`. That is not the BRF character set — under that
+formula the letter h (dots 1-2-5 = 19) would render as `3`, corrupting
+every letter of a hypothetical dot-byte build's output while still
+reporting success.
+
+The dots_byte decode now walks the verbatim dots→character table of
+liblouis's own `en-us-brf.dis` BRF display table (bundled with NVDA;
+`brf._BRF_DOTS_ROWS` mirrors the file row by row so they can be diffed
+by eye). Dots 1-2-5 → `H`, dots 6 → `,`, digits keep their own patterns.
+A unit test (`test_brf_dots_table_matches_dis_file_on_this_machine`)
+re-parses the installed `en-us-brf.dis` and asserts identity; it skips
+on machines without NVDA (e.g. Linux CI). Cells with dots 7-8 set have
+no 6-dot BRF character and now raise instead of silently corrupting the
+export; the plugin announces that like any other translation failure.
+
+The case convention of a hypothetical dot-byte build is unknown (the
+bundled table spells letters `A`–`Z`); we follow the table verbatim.
+Real-braille-hardware verification of both conventions remains an owner
+TODO (STATUS.md).
