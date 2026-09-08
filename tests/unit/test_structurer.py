@@ -474,10 +474,10 @@ class TestProperties:
 	@settings(max_examples=100, deadline=None)
 	@given(st.lists(_TEXTS, min_size=1, max_size=5))
 	def test_html_output_escapes_everything(self, tokens):
-		from structuredOCR.renderer import render_html_document
+		from structuredOCR.renderer import render_html_fragment
 
 		blocks = tuple(Paragraph(f"<b>{token}</b> & <i>{i}</i>") for i, token in enumerate(tokens))
-		html = render_html_document(Document(blocks=blocks, word_count=len(tokens)))
+		html = render_html_fragment(Document(blocks=blocks, word_count=len(tokens)))
 		assert "<b>" not in html
 		assert "&lt;b&gt;" in html
 		assert "&amp;" in html

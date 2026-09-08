@@ -29,7 +29,7 @@ gesture -> _resolve_rect(region) -> contentRecog.UwpOcr
     -> LinesWordsResult (lines of {text,x,y,width,height})
     -> words_from_ocr_lines() -> list[Word]
     -> structurer.build_document() -> Document(blocks)
-    -> renderer.render_html_document() -> ui.browseableMessage(isHtml=True)
+    -> renderer.render_html_fragment() -> ui.browseableMessage(isHtml=True)
     -> structurer.summarize() -> spoken QA summary
     (optional) brf.document_to_brf() -> clipboard / file
 ```
@@ -74,12 +74,16 @@ tests: top-down order, row-major tables, HTML escaping).
 
 ## Presentation
 
-`ui.browseableMessage(html, title=…, isHtml=True, closeButton=True,
+`ui.browseableMessage(html_fragment, title=…, isHtml=True, closeButton=True,
 copyButton=True)` — verified live in NVDA 2026.2 (spike + smoke runs).
-NVDA's default nh3 sanitizer preserves everything we emit (h1–h6,
-table/tbody/th scope/tr/td, ul/ol/li, p) — verified in the spike; the
-renderer additionally HTML-escapes all recognized text itself, so the
-sanitizer is belt-and-braces, never a correctness dependency.
+The payload is a *fragment*: nh3's default allowlist strips
+html/head/body/title wrapper tags while keeping their inner text, so a
+`<title>` would leak into the readable body (measured; ADR-0005).
+NVDA's default nh3 sanitizer preserves everything the fragment emits
+(h1–h6, table/tbody/th scope/tr/td, ul/ol/li, p) — verified in the
+spike; the renderer additionally HTML-escapes all recognized text
+itself, so the sanitizer is belt-and-braces, never a correctness
+dependency.
 
 ## BRF export
 

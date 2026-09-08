@@ -148,7 +148,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			return
 		document = structurer.build_document(words, source_region=region)
 		self._last_document = document
-		page = renderer.render_html_document(document, title=_TITLE)
+		# A fragment, not a full HTML document: nh3 strips wrapper tags and
+		# keeps their text, so a <title> would leak into the readable body
+		# (ADR-0005). The dialog title is browseableMessage's own parameter.
+		page = renderer.render_html_fragment(document)
 		ui.browseableMessage(
 			page,
 			title=_TITLE,
