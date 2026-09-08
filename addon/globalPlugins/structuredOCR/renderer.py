@@ -34,15 +34,42 @@ def _render_table(table: Table) -> str:
 
 
 def _render_list(block: ListBlock) -> str:
-	# Browse mode announces list semantics (item numbers, bullets) itself,
-	# so no textual markers are added here; the original markers survive
-	# in the Document model and in linearize() output.
+	# Browse mode announces list semantics (item numbers, bullets, and
+	# since NVDA reads the tree, the nesting level) itself, so no textual
+	# markers are added here; the original markers survive in the Document
+	# model and in linearize() output. Item indent levels become real
+	# nested <ul>/<ol> trees, because a flat list would silently drop the
+	# structure the structurer worked out.
 	tag = "ol" if block.ordered else "ul"
-	parts: list[str] = [f"<{tag}>"]
-	for item in block.items:
-		parts.append(f"<li>{html.escape(item.text)}</li>")
-	parts.append(f"</{tag}>")
-	return "".join(parts)
+	items = block.items
+	if not items:
+		return f"<{tag}></{tag}>"
+	# Normalize indent levels: relative to the shallowest item, with jumps
+	# clamped to +1 so the HTML stays valid (a sublist must sit inside an
+	# <li> of its parent).
+	base = min(item.level for item in items)
+	levels = [max(item.level - base, 0) for item in items]
+	for i in range(1, len(levels)):
+		levels[i] = min(levels[i], levels[i - 1] + 1)
+
+	def render_level(start: int, depth: int) -> tuple[str, int]:
+		parts: list[str] = [f"<{tag}>"]
+		i = start
+		while i < len(items):
+			if levels[i] < depth:
+				break
+			if levels[i] > depth:
+				nested, i = render_level(i, depth + 1)
+				# Nest the sublist inside the <li> it belongs to.
+				parts[-1] = parts[-1][: -len("</li>")] + nested + "</li>"
+				continue
+			parts.append(f"<li>{html.escape(items[i].text)}</li>")
+			i += 1
+		parts.append(f"</{tag}>")
+		return "".join(parts), i
+
+	html_out, _ = render_level(0, 0)
+	return html_out
 
 
 def render_html_fragment(document: Document) -> str:

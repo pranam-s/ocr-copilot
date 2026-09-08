@@ -103,6 +103,80 @@ def test_lists_use_semantic_tags():
 	assert "1. one" not in page
 
 
+def test_nested_items_render_as_nested_lists():
+	doc = Document(
+		blocks=(
+			ListBlock(
+				items=(
+					ListItem(text="first", ordered=False, marker="-", level=0),
+					ListItem(text="child", ordered=False, marker="-", level=1),
+					ListItem(text="grandchild", ordered=False, marker="-", level=2),
+					ListItem(text="second", ordered=False, marker="-", level=0),
+				),
+				ordered=False,
+			),
+		),
+		word_count=4,
+	)
+	page = render_html_fragment(doc)
+	assert page == "<ul><li>first<ul><li>child<ul><li>grandchild</li></ul></li></ul></li><li>second</li></ul>"
+
+
+def test_nested_lists_keep_ordered_tags():
+	doc = Document(
+		blocks=(
+			ListBlock(
+				items=(
+					ListItem(text="one", ordered=True, marker="1.", level=0),
+					ListItem(text="sub", ordered=True, marker="a.", level=1),
+				),
+				ordered=True,
+			),
+		),
+		word_count=2,
+	)
+	page = render_html_fragment(doc)
+	assert page == "<ol><li>one<ol><li>sub</li></ol></li></ol>"
+
+
+def test_indent_jump_is_clamped_for_valid_html():
+	# A level jump of 2 cannot be rendered (a sublist must sit inside an
+	# <li> of its parent), so it is clamped to one level.
+	doc = Document(
+		blocks=(
+			ListBlock(
+				items=(
+					ListItem(text="top", ordered=False, marker="-", level=0),
+					ListItem(text="deep", ordered=False, marker="-", level=2),
+				),
+				ordered=False,
+			),
+		),
+		word_count=2,
+	)
+	page = render_html_fragment(doc)
+	assert page == "<ul><li>top<ul><li>deep</li></ul></li></ul>"
+
+
+def test_first_item_indent_sets_the_baseline():
+	# If the shallowest item is indented (OCR geometry), it becomes the
+	# top level rather than emitting an empty parent list.
+	doc = Document(
+		blocks=(
+			ListBlock(
+				items=(
+					ListItem(text="a", ordered=False, marker="-", level=3),
+					ListItem(text="b", ordered=False, marker="-", level=3),
+				),
+				ordered=False,
+			),
+		),
+		word_count=2,
+	)
+	page = render_html_fragment(doc)
+	assert page == "<ul><li>a</li><li>b</li></ul>"
+
+
 def test_text_is_escaped_in_all_blocks():
 	doc = Document(
 		blocks=(
