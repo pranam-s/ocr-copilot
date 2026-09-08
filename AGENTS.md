@@ -1,7 +1,9 @@
 # AGENTS.md — working rules for this repository
 
 NVDA add-on "structuredOCR" (Structured OCR Copilot). See `docs/` for the
-PRD, architecture and ADRs; `readme.md` is the user-facing document.
+PRD, architecture, ADRs (index: `docs/adr/DECISIONS.md`), evaluation
+(`docs/EVALUATION.md`) and style guides; `readme.md` is the user-facing
+document.
 
 ## Environment
 
