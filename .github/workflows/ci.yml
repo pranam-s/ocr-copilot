@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  quality:
+    name: Lint, types, tests + coverage gate (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.0.1
+        with:
+          enable-cache: true
+
+      - name: Install Python 3.13
+        run: uv python install 3.13
+
+      - name: Sync dev environment
+        run: uv sync
+
+      - name: Lint (ruff)
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Types (mypy)
+        run: uv run mypy
+
+      - name: Tests with branch coverage gate (>= 90%)
+        run: >
+          uv run pytest
+          --cov --cov-branch
+          --cov-report=term-missing
+          --cov-fail-under=90
+
+  windows-tests:
+    # Windows is the only OS the add-on actually runs on; the suite is
+    # headless by design, so it gates there too.
+    name: Tests + coverage gate (Windows)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.0.1
+        with:
+          enable-cache: true
+
+      - name: Install Python 3.13
+        run: uv python install 3.13
+
+      - name: Sync dev environment
+        run: uv sync
+
+      - name: Tests with branch coverage gate (>= 90%)
+        shell: bash
+        run: >
+          uv run pytest
+          --cov --cov-branch
+          --cov-report=term-missing
+          --cov-fail-under=90
+
+  build-windows:
+    # The artifact is a zip of Python sources and generated manifests;
+    # building it on the target OS catches Windows-only packaging issues.
+    # gettext is NOT needed: there are no locale dirs yet and the .pot
+    # target is not part of the default build (verified locally).
+    name: Build .nvda-addon (Windows)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.0.1
+        with:
+          enable-cache: true
+
+      - name: Install Python 3.13
+        run: uv python install 3.13
+
+      - name: Sync dev environment
+        run: uv sync
+
+      - name: Build add-on
+        run: uv run scons
+
+      - name: Upload add-on artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: nvda-addon-windows
+          path: ./*.nvda-addon
+          if-no-files-found: error
