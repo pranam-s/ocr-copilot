@@ -49,7 +49,10 @@ pythonSources: list[str] = [
 i18nSources: list[str] = pythonSources + ["buildVars.py"]
 
 # Files ignored when building the nvda-addon file.
-excludedFiles: list[str] = []
+# Paths are relative to the addon directory; patterns match path components
+# from the right (pathlib Path.match semantics), so "*.pyc" excludes
+# compiled bytecode anywhere in the tree.
+excludedFiles: list[str] = ["*.pyc", "*.pyo"]
 
 # Base language for the add-on documentation.
 baseLanguage: str = "en"

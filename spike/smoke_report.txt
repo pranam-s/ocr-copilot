@@ -1,0 +1,8 @@
+=== SMOKE RUN ===
+PLUGIN: GlobalPlugin ('globalPlugins.structuredOCR')
+WORD_COUNT: 502
+BLOCKS: ['Paragraph', 'Paragraph', 'Paragraph', 'Paragraph', 'Paragraph', 'Paragraph', 'Table', 'Heading', 'Paragraph', 'Paragraph', 'Paragraph', 'Paragraph', 'Table', 'Paragraph', 'Paragraph', 'Paragraph', 'Paragraph', 'Paragraph', 'Paragraph', 'Paragraph', 'Table', 'Table', 'Paragraph', 'Paragraph', 'Paragraph', 'Paragraph', 'Paragraph', 'Paragraph', 'Paragraph', 'Paragraph', 'Paragraph', 'Paragraph', 'Paragraph', 'Paragraph', 'Table', 'Table', 'Table', 'Table', 'Table', 'Paragraph', 'Table', 'Paragraph', 'Paragraph', 'Paragraph', 'Paragraph', 'Paragraph', 'ListBlock', 'Paragraph', 'Paragraph', 'Paragraph', 'Paragraph']
+QA: QaSummary(headings=1, paragraphs=39, list_blocks=1, list_items=1, tables=10, table_rows=12, words=502, warnings=('Table 1 has empty cells; some column positions may be wrong.', 'Table 2 has empty cells; some column positions may be wrong.'))
+HTML_LEN: 5064
+HTML_SAMPLE: '<!DOCTYPE html><html><head><meta charset="utf-8"><title>OCR result</title></head><body><p>06:15 1ST stop work (window ends) C] Test</p><p>@ New task</p><p>teamledger production-readiness completed + verified 354 tests, auth hardening, backup/restore, CSV export, &#x27;metrics Plans</p><p>Q Search</p'
+VERDICT: PASS
