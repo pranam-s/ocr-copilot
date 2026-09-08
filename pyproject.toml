@@ -1,0 +1,95 @@
+[project]
+name = "structuredOCR-addon"
+version = "0.1.0"
+description = "NVDA add-on: structured (headings, tables, lists, reading order) OCR results with BRF export"
+maintainers = [
+	{ name = "Pranam Bhat" },
+]
+requires-python = ">=3.13,<3.14"
+classifiers = [
+	"Development Status :: 4 - Beta",
+	"Intended Audience :: End Users/Desktop",
+	"Operating System :: Microsoft :: Windows",
+	"Programming Language :: Python :: 3",
+	"Topic :: Accessibility",
+]
+license = "GPL-3.0-or-later"
+license-files = ["COPYING.txt"]
+dependencies = []
+
+# This repository is an NVDA add-on, not an installable Python package.
+[tool.uv]
+package = false
+
+[project.urls]
+Repository = "https://github.com/pranam-b/ocr-copilot"
+
+[dependency-groups]
+build = [
+	"scons==4.10.1",
+	"Markdown==3.10",
+]
+test = [
+	"pytest==8.4.2",
+	"pytest-cov==7.0.0",
+	"hypothesis==6.142.4",
+	"coverage==7.10.7",
+]
+lint = [
+	"ruff==0.14.5",
+	"mypy==1.19.0",
+]
+dev = [
+	{ include-group = "build" },
+	{ include-group = "test" },
+	{ include-group = "lint" },
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+
+[tool.coverage.run]
+branch = true
+source = ["addon/globalPlugins/structuredOCR"]
+
+[tool.coverage.report]
+# The GlobalPlugin UI-glue module (addon/globalPlugins/structuredOCR/__init__.py)
+# requires a live NVDA process; it is exercised through mocked unit tests instead
+# of being excluded, and any residual gap there is justified in docs/STATUS.md.
+show_missing = true
+precision = 1
+
+[tool.ruff]
+line-length = 110
+include = ["*.py", "sconstruct"]
+exclude = [".git", "__pycache__", ".venv", "site_scons", "spike"]
+
+[tool.ruff.format]
+indent-style = "tab"
+line-ending = "lf"
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.ruff.lint]
+ignore = [
+	# indentation contains tabs (template convention)
+	"W191",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"sconstruct" = ["F821"]
+# NVDA plugin modules import names that only exist inside the NVDA runtime.
+"addon/globalPlugins/structuredOCR/__init__.py" = ["F821"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+files = ["addon/globalPlugins/structuredOCR"]
+exclude = ["site_scons", "spike"]
+
+[[tool.mypy.overrides]]
+module = ["structuredOCR.*"]
+# Plugin modules execute inside NVDA's runtime; NVDA provides no stubs.
+ignore_missing_imports = true
