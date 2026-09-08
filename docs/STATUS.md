@@ -1,51 +1,92 @@
 # STATUS — honest state of the project
 
-Date: 2026-09-09 ~00:30 IST (overnight build, started 2026-09-08 ~22:00
-IST). Verdict up front: **the add-on works end-to-end** — built, verified
-in a live NVDA 2026.2 session, tested, documented. It is a v0.1 with
-documented heuristic limits, not a finished product.
+Date: 2026-09-09 ~01:45 IST (overnight build started 2026-09-08 ~22:00
+IST; production-readiness pass 01:00–01:45). Verdict up front: **the
+add-on works end-to-end** — built, verified in a live NVDA 2026.2
+session, tested, documented, and audited. It is a v0.1 with documented
+heuristic limits, not a finished product.
+
+## Production-readiness pass (2026-09-09)
+
+A full audit (deps, code review, NVDA API re-check, tests, CI, docs)
+found and fixed four real defects before any release:
+
+1. **BRF dot-byte fallback would have corrupted letters** (worst bug).
+   The fallback mapping `chr(0x20 + cell)` is not the BRF character
+   set: dots 1-2-5 (the letter h) would have rendered as `3`. The
+   decode now uses the verbatim dots→character table from liblouis's
+   `en-us-brf.dis` (bundled with NVDA), and a unit test re-parses the
+   installed `.dis` file and asserts identity row for row. ADR-0003
+   amended. Note honestly: no real build has ever been observed
+   returning dot bytes — the fallback is now *correct*, but both
+   conventions remain unverified on braille hardware (owner TODO).
+2. **The `<title>` leaked into every browse-mode result.** Measured
+   nh3 defaults: wrapper tags (html/head/meta/title/body, doctype) are
+   stripped *but their inner text is kept*, so the full-document
+   payload began with a stray "OCR result" line. The renderer now
+   emits a fragment only (ADR-0005); the dialog title uses
+   `browseableMessage(title=…)`.
+3. **Nested lists were flattened.** The structurer distinguishes up to
+   3 indent levels but the renderer emitted one flat list, dropping
+   that structure for browse mode (which announces nesting from real
+   nested markup). Levels now render as nested `<ul>/<ol>`, clamped to
+   valid HTML.
+4. **A refused clipboard copy announced success.** `api.copyToClip`
+   returning False was swallowed; it now announces the failure.
+
+Also: `uv lock --upgrade` re-resolved identical pins (deps were
+already at latest: scons 4.10.1, pytest 8.4.2, hypothesis 6.142.4,
+ruff 0.14.5, mypy 1.19.0); two provably unreachable guards were
+removed rather than fake-covered; CI was consolidated into
+`.github/workflows/ci.yml` with Ubuntu lint/types/tests+coverage, the
+same coverage gate on `windows-latest`, and a Windows `scons` build
+job uploading the artifact; `build_addon.yml` is now release-only.
+The rebuilt `structuredOCR-0.1.0.nvda-addon` has been extracted over
+the installed copy in `%APPDATA%\nvda\addons\structuredOCR` — it takes
+effect at the next NVDA restart.
 
 ## What is done and verified
 
 - **Go/no-go spike: PASS** (`spike/report.txt`, `spike/zzSpike__init__.py`,
   `spike/probe_louis*.py`). All four pillars verified in live NVDA:
-  browseableMessage(isHtml=True) + nh3 preserving structure, UwpOcr word
-  boxes, louisHelper. Two pitfalls documented (ADR-0001): NVDA fails
-  silently on add-ons without a manifest.ini, and manifest values with
-  unquoted commas break configobj parsing — both cost the previous (dead)
-  attempt its spike; the manifest mistake was the reason the first spike
-  never ran.
+  browseableMessage(isHtml=True) + nh3, UwpOcr word boxes, louisHelper.
+  Two pitfalls documented (ADR-0001): NVDA fails silently on add-ons
+  without a manifest.ini, and manifest values with unquoted commas
+  break configobj parsing.
 - **Structure engine** (`structurer.py`): noise filter → line clustering →
   body-height-relative heading/paragraph/list/table heuristics →
-  Document + linearized reading order + QA summary. 105 tests pass
-  (unit + golden fixtures + hypothesis property tests); branch coverage
-  **98.2% total** (structurer 97.7, renderer 98.4, brf 100.0, plugin glue
-  100.0 via mocks). Measured locally with `uv run pytest --cov
-  --cov-branch`; the same gate runs in CI (`--cov-fail-under=90`).
-- **Presentation**: browse-mode HTML with h1–h4, semantic lists, tables
-  with `th scope="col"`. All text escaped by the renderer; nh3 verified
-  as a pass-through for the markup we emit.
+  Document + linearized reading order + QA summary. **124 tests pass**
+  (unit + golden fixtures + hypothesis property tests); **99.7% branch
+  coverage, 0 missed lines** — the only residue is two
+  match-statement exhaustiveness artifacts (the fall-through of the
+  last `case` arm of an exhaustive union; unreachable by construction,
+  listed in EVALUATION.md). Measured with `uv run pytest --cov
+  --cov-branch`; CI gates the same suite at `--cov-fail-under=90`.
+- **Presentation**: browse-mode HTML (fragment payload, ADR-0005) with
+  h1–h4, nested semantic lists, tables with `th scope="col"`. All text
+  escaped by the renderer; nh3 verified as pass-through for everything
+  the fragment emits.
 - **BRF export**: clipboard and file, with runtime cell-encoding
-  detection (ADR-0003 — NVDA 2026.2's liblouis 3.37 returns BRF ASCII,
-  not dot bytes; both conventions handled) and a table fallback chain.
-  The encoding probe and fallback paths are unit-tested against a fake
-  louisHelper; **real-hardware braille output has not been tested** (no
-  braille display in the loop tonight) — BRF bytes were verified against
-  known liblouis behavior for UEB g1, and a screen-reader user should
-  eyeball one exported file before trusting it.
+  detection (ADR-0003, amended) and a table fallback chain. The
+  encoding probe, both decodes (one measured live, one table-verified
+  against `en-us-brf.dis`) and the fallback paths are unit-tested
+  against a fake louisHelper; **real-hardware braille output has not
+  been tested** (no braille display in the loop).
 - **Packaging**: `uv run scons` produces `structuredOCR-0.1.0.nvda-addon`
-  (bytecode excluded). Built, extracted into NVDA, loaded cleanly.
-- **Live smoke test: PASS** (`spike/smoke_report.txt`): a temporary probe
-  add-on invoked the real plugin in NVDA 2026.2; a full-screen OCR
-  produced 502 words reconstructed into 52 blocks (10 tables, 1 heading,
-  1 list block), 5 KB of HTML, and honest QA warnings. The probe has been
-  removed; **the built add-on itself is left installed** in
-  `%APPDATA%\nvda\addons\structuredOCR` for the owner to try the gestures
-  interactively.
+  (bytecode excluded). Built and deployed over the installed copy.
+- **Live smoke test: PASS** (`spike/smoke_report.txt`): a temporary
+  probe add-on invoked the real plugin in NVDA 2026.2; a full-screen
+  OCR produced 502 words reconstructed into 52 blocks (10 tables, 1
+  heading, 1 list block), 5 KB of HTML, and honest QA warnings. The
+  probe has been removed. Note: that smoke run predates the audit
+  fixes; the gestures should be re-tried after an NVDA restart.
 - **Toolchain**: uv-managed (no system Python touched); ruff and mypy
-  pass (mypy strict on the pure modules; explicit named relaxations for
-  the NVDA-boundary plugin module). CI workflows added: unit tests +
-  coverage gate on every push/PR, artifact build + release on tags.
+  pass (mypy strict on the pure modules; explicit named relaxations
+  for the NVDA-boundary plugin module). CI: `.github/workflows/ci.yml`
+  (lint, types, tests+coverage on Ubuntu and Windows, Windows artifact
+  build); `.github/workflows/build_addon.yml` builds and publishes
+  releases on tags. Both YAML files validated by parse; action refs
+  verified current. **Not yet executed on a remote** (no pushes yet).
 
 ## Known limits (also in readme and ARCHITECTURE)
 
@@ -56,35 +97,41 @@ documented heuristic limits, not a finished product.
 - NVDA+Shift+R collides with an Excel-only NVDA gesture (read-only
   toggle); remap via Input Gestures if you use it (readme).
 - The default `brfTable` string is not validated against the installed
-  table set at config time; an invalid value falls back through the chain
-  at export time (logged).
+  table set at config time; an invalid value falls back through the
+  chain at export time (logged).
+- The structurer's QA warning strings are English-only (the pure
+  module deliberately has no gettext plumbing); the plugin's own
+  messages go through `_`.
 
 ## Honest gaps / owner TODOs
 
 1. **Gesture UX not verified by an actual blind user.** The pipeline is
    smoke-tested programmatically; nobody has pressed NVDA+Shift+R as a
-   user and judged the reading experience. Before any public announcement
-   (store, r/Blind), 2–3 testers should do exactly that.
+   user and judged the reading experience. Restart NVDA to pick up the
+   audited build, then have 2–3 testers do exactly that before any
+   public announcement.
 2. **`addon_url` is a placeholder** (`https://github.com/pranam-b/ocr-copilot`)
    — confirm the real repository URL in `buildVars.py` before store
    submission.
 3. **Store submission not started** — add-on-datastore issue form,
    first-publisher approval can take up to 2 weeks. Run it when the URL
-   is fixed and testers have signed off.
-4. **BRF on real braille hardware** unverified (see above).
-5. `manifest.ini` gets literal `updateChannel = None` from the template
-   substitution — harmless for local builds and NVDA loading, but check
-   the store validator accepts it, or set a real channel, before
-   submission.
-6. Property-test corpus is synthetic + one real capture's geometry; a
+   is fixed and testers have signed off; also check the store validator
+   accepts `updateChannel = None` in the generated `manifest.ini` (or
+   set a real channel).
+4. **BRF on real braille hardware** unverified for both cell
+   conventions (see above).
+5. Property-test corpus is synthetic + one real capture's geometry; a
    larger corpus of real scans would harden the heuristics (v1.1 work).
+6. CI has never run on a remote (nothing pushed yet); first push will
+   exercise it.
 
 ## How to verify my claims
 
 ```
-uv run pytest --cov --cov-branch --cov-report=term-missing   # 105 pass, 98.2%
+uv run pytest --cov --cov-branch --cov-report=term-missing   # 124 pass, 99.7%
 uv run ruff check . && uv run mypy                            # clean
 uv run scons                                                  # builds artifact
 ```
 NVDA smoke evidence: `spike/smoke_report.txt`; spike evidence:
-`spike/report.txt`. The add-on is installed — press NVDA+Shift+R and read.
+`spike/report.txt`. The add-on is installed — restart NVDA, press
+NVDA+Shift+R and read.

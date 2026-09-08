@@ -48,7 +48,8 @@ The result opens in a browse-mode window:
 - Tables are real tables: T / Shift+T to jump between them,
   Ctrl+Alt+Arrows to move cell by cell, and the column headers repeat in
   speech.
-- Lists are real lists with item numbers or bullets.
+- Lists are real lists with item numbers or bullets, and indented
+  sub-items become nested sublists (NVDA announces the nesting level).
 - After the window opens, NVDA announces a one-line summary ("2 headings,
   1 paragraphs, 1 lists, 1 tables, 21 words") plus any warnings about
   uncertain reconstruction.
