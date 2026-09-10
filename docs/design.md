@@ -25,7 +25,7 @@ addon/globalPlugins/structuredOCR/
 
 Everything testable is pure Python with **zero NVDA imports**; the glue module
 is thin and is exercised through fake NVDA modules in tests
-(`tests/conftest.py`). This is what lets 124 tests run headless in ~1 s on any
+(`tests/conftest.py`). This is what lets 133 tests run headless on any
 OS while the add-on's only real platform is Windows — CI runs the full suite
 plus the coverage gate on Ubuntu, then repeats it and builds the
 `.nvda-addon` on `windows-latest`. The trade-off is named: the glue module
@@ -148,11 +148,13 @@ verified by device.
 
 ## Testing posture and honest limits
 
-124 tests, ~1 s, headless: 57 structurer (golden fixtures from real capture
+133 tests, headless: 59 structurer (golden fixtures from real capture
 geometry plus hypothesis property tests — top-down block order, row-major
-table cells, arbitrary text survives HTML escaping), 27 plugin-glue (against
-fake NVDA modules, including clipboard-refusal and write-failure
-announcements), 22 brf, 18 renderer. Coverage (branch mode): **99.7% total,
+table cells, arbitrary text survives HTML escaping, and adapter
+robustness: garbage OCR dicts never raise and every output token is an
+input token), 28 plugin-glue (against fake NVDA modules, including
+clipboard-refusal and write-failure announcements), 27 brf (including
+decode properties over arbitrary cell sequences), 18 renderer. Coverage (branch mode): **99.7% total,
 0 missed statements** — the only residue is two partial branches that are the
 same compiler artifact (the fall-through of the last `case` arm of a `match`
 over an exhaustive union; unreachable by construction, reported rather than

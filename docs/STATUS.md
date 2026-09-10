@@ -1,10 +1,12 @@
 # STATUS — honest state of the project
 
-Date: 2026-09-09 ~01:45 IST (overnight build started 2026-09-08 ~22:00
-IST; production-readiness pass 01:00–01:45). Verdict up front: **the
-add-on works end-to-end** — built, verified in a live NVDA 2026.2
-session, tested, documented, and audited. It is a v0.1 with documented
-heuristic limits, not a finished product.
+Latest entry: **2026-09-11 ~03:50 IST** (adversarial-review fix pass,
+see "Adversarial-review pass" below). Earlier ledger: 2026-09-09 ~01:45
+IST (overnight build started 2026-09-08 ~22:00 IST;
+production-readiness pass 01:00–01:45). Verdict up front: **the add-on
+works end-to-end** — built, verified in a live NVDA 2026.2 session,
+tested, documented, and audited. It is a v0.1 with documented heuristic
+limits, not a finished product.
 
 ## Production-readiness pass (2026-09-09)
 
@@ -76,6 +78,22 @@ findings, no P0) was fixed in priority order:
    suspicious mutants; EVALUATION.md); structurer/renderer await
    mutmut 3.x on WSL/Linux CI because mutmut 2.x cannot parse `match`
    on Windows (verified).
+3. **P3 wave**: `addonHandler.initTranslation()` added per the current
+   developer guide (AR-005); the browseableMessage version-history claim
+   corrected (AR-006: HTML browseableMessage is 2016.2, copy/close
+   buttons 2024.2, nh3-by-default 2025.1 — the 2026.1 floor is what the
+   add-on was developed and spike-validated against); the dead
+   `unitTests.yml` CI pointer and the "fallback is logged" misstatement
+   fixed (AR-007/AR-008); dead fixture and dead probe constant removed,
+   a stale pragma-no-cover dropped (AR-009/AR-010, the latter plus two
+   more from the mutation run); duplicate LICENSE removed (AR-012);
+   setup-uv bumped to v10.1.0 (AR-014). AR-013 property tests added:
+   adapter robustness (garbage OCR dicts never raise; output tokens ⊆
+   input tokens; whole pipeline exception-free) and BRF decode
+   invariants over arbitrary cell sequences.
+4. **AR-011 (packaging)**: the rebuilt `structuredOCR-0.1.1.nvda-addon`
+   was extracted over the installed add-on and verified byte-identical
+   module-for-module; the deployed help now matches the repo docs.
 
 ## What is done and verified
 
@@ -87,7 +105,7 @@ findings, no P0) was fixed in priority order:
   break configobj parsing.
 - **Structure engine** (`structurer.py`): noise filter → line clustering →
   body-height-relative heading/paragraph/list/table heuristics →
-  Document + linearized reading order + QA summary. **124 tests pass**
+  Document + linearized reading order + QA summary. **133 tests pass**
   (unit + golden fixtures + hypothesis property tests); **99.7% branch
   coverage, 0 missed lines** — the only residue is two
   match-statement exhaustiveness artifacts (the fall-through of the

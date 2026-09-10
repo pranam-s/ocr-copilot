@@ -1,6 +1,6 @@
 # Evaluation — structuredOCR
 
-Measured: 2026-09-09 ~01:45 IST (initial) and 2026-09-11 ~03:00 IST
+Measured: 2026-09-09 ~01:45 IST (initial) and 2026-09-11 ~03:50 IST
 (adversarial-review fixes, dependency upgrade), on the owner's Windows
 11 VM (uv-managed CPython 3.13.15, pytest 9.1.1, hypothesis 6.168.0).
 Every number below is from an actual run of this repo; `docs/STATUS.md`
@@ -14,13 +14,22 @@ and what the runs say.
 imports and the NVDA-glue module is exercised through fake NVDA modules
 (`tests/conftest.py`).
 
-**Result: 125 tests, all passing in ~1.5 s.**
+**Result: 133 tests, all passing in ~9 s** (the hypothesis property
+runs dominate; unit tests alone stay ~1 s).
 
 | File | Tests | What is actually asserted |
 |---|---|---|
-| `tests/unit/test_structurer.py` | 57 | The whole reconstruction pipeline: noise filter, line clustering (height-discrimination), body-height-relative headings (level ranking, caps rule), table detection (column-start gaps ≥0.8 body heights, header row, cell assignment, run ended by alignment drift, degenerate single-center cluster degrading to paragraphs), list markers (exact tokens, ambiguous-cap enumeration, runs ended by non-list lines), paragraph merge + hyphenation repair, linearized reading order, `summarize()` warnings; golden fixtures from real capture geometry (`tests/unit/fixtures/`) plus **hypothesis property tests**: top-down block order, row-major table cells, arbitrary text survives HTML escaping |
+| `tests/unit/test_structurer.py` | 59 | The whole reconstruction pipeline: noise filter, line clustering (height-discrimination), body-height-relative headings (level ranking, caps rule), table detection (column-start gaps ≥0.8 body heights, header row, cell assignment, run ended by alignment drift, degenerate single-center cluster degrading to paragraphs), list markers (exact tokens, ambiguous-cap enumeration, runs ended by non-list lines), paragraph merge + hyphenation repair, linearized reading order, `summarize()` warnings; golden fixtures from real capture geometry (`tests/unit/fixtures/`) plus **hypothesis property tests**: top-down block order, row-major table cells, arbitrary text survives HTML escaping; AR-013 adapter-robustness
+  properties: arbitrary garbage OCR dicts (wrong types, NaN/inf
+  geometry, junk keys) never raise and every output token is an input
+  token, and the whole pipeline (build → linearize → summarize →
+  render) stays exception-free on the same garbage |
 | `tests/unit/test_plugin.py` | 28 | NVDA glue against fakes: gesture scripts, region resolution (`auto`/`screen`/`window`), OCR orchestration, browseableMessage call shape (fragment + title), QA-summary announcement, BRF clipboard/file export incl. clipboard-refusal and write-failure announcements, settings spec + config plumbing, and the AR-003 regression: no default gesture may sit on a documented core NVDA chord (pinned against `tests/unit/nvda_core_chords.py`, extracted from the installed NVDA 2026.2 docs) |
-| `tests/unit/test_brf.py` | 22 | Cell-encoding probe (`brf_ascii` vs `dots_byte`, conservative default), the `en-us-brf.dis` dots table (complete 64-cell map; row-for-row identity with the installed `.dis` when NVDA is present, else skipped), table fallback chain (`brfTable` → `en-ueb-g1.ctb` → `en-us-g1.ctb`), golden BRF from the spike-measured liblouis cell sequence, failure announcement paths — against a fake `louisHelper` |
+| `tests/unit/test_brf.py` | 27 | Cell-encoding probe (`brf_ascii` vs `dots_byte`, conservative default), the `en-us-brf.dis` dots table (complete 64-cell map; row-for-row identity with the installed `.dis` when NVDA is present, else skipped), table fallback chain (`brfTable` → `en-ueb-g1.ctb` → `en-us-g1.ctb`), golden BRF from the spike-measured liblouis cell sequence, failure announcement paths (anchored message contracts) — against a
+  fake `louisHelper`; AR-013 decode properties: `dots_byte` decode of
+  every six-dot cell equals the `.dis`-table lookup, any dots-7/8 cell
+  raises, `brf_ascii` decode is `chr` for every byte 0–255, and the
+  probe classifies `brf_ascii` only for "h" |
 | `tests/unit/test_renderer.py` | 18 | Document → HTML fragment (no wrapper tags — ADR-0005): h1–h4 levels clamped, semantic lists **including nested sublists and level-jump clamping**, `th scope="col"` tables, tables followed by more blocks, escaping of recognized text (also property-tested); golden fixture JSON → exact HTML |
 
 ## Coverage
@@ -30,11 +39,11 @@ CI gates the same command at `--cov-fail-under=90`).
 
 | Module | Stmts | Miss | Branch | BrPart | Cover | Missing |
 |---|---|---|---|---|---|---|
-| `__init__.py` (plugin glue) | 129 | 0 | 26 | 0 | **100.0%** | |
-| `brf.py` | 58 | 0 | 18 | 0 | **100.0%** | |
+| `__init__.py` (plugin glue) | 133 | 0 | 26 | 0 | **100.0%** | |
+| `brf.py` | 57 | 0 | 18 | 0 | **100.0%** | |
 | `renderer.py` | 58 | 0 | 28 | 1 | 98.8% | 97->88 |
 | `structurer.py` | 366 | 0 | 110 | 1 | 99.8% | 654->642 |
-| **Total** | 611 | **0** | 182 | **2** | **99.7%** | |
+| **Total** | 614 | **0** | 182 | **2** | **99.7%** | |
 
 Residue, stated rather than hidden — exactly two partial branches, both
 the same compiler artifact: `renderer.py` 97→88 and `structurer.py`

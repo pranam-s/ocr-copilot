@@ -3,6 +3,8 @@
 from pathlib import Path
 
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 from structuredOCR import brf
 from structuredOCR.structurer import Document, Paragraph
 
@@ -180,3 +182,35 @@ def test_golden_brf_from_measured_liblouis_cells(monkeypatch):
 	doc = Document(blocks=(Paragraph("Hello world 123"),), word_count=3)
 	brf_text, table = brf.document_to_brf(doc)
 	assert (brf_text, table) == (",hello world #abc", "en-ueb-g1.ctb")
+
+
+class TestBrfDecodeProperties:
+	"""AR-013: decode invariants over arbitrary cell sequences."""
+
+	@settings(max_examples=200, deadline=None)
+	@given(st.lists(st.integers(min_value=0, max_value=63), max_size=64))
+	def test_dots_byte_decode_matches_dis_table_for_all_six_dot_cells(self, cells):
+		expected = "".join(brf._BRF_FROM_DOTS[c] for c in cells)
+		assert brf.cells_to_brf(cells, brf.ENCODING_DOTS_BYTE) == expected
+
+	@settings(max_examples=100, deadline=None)
+	@given(st.lists(st.integers(min_value=64, max_value=255), min_size=1, max_size=16))
+	def test_dots_byte_decode_raises_on_any_dots_7_8_cell(self, cells):
+		with pytest.raises(ValueError, match="dots 7-8"):
+			brf.cells_to_brf(cells, brf.ENCODING_DOTS_BYTE)
+
+	@settings(max_examples=100, deadline=None)
+	@given(st.lists(st.integers(min_value=0, max_value=255), max_size=64))
+	def test_brf_ascii_decode_is_chr_for_every_byte(self, cells):
+		assert brf.cells_to_brf(cells, brf.ENCODING_BRF_ASCII) == "".join(chr(c) for c in cells)
+
+	@settings(max_examples=100, deadline=None)
+	@given(cell=st.integers(min_value=0, max_value=255))
+	def test_probe_detects_brf_ascii_only_for_h(self, cell):
+		expected = brf.ENCODING_BRF_ASCII if cell == brf._BRF_ASCII_H else brf.ENCODING_DOTS_BYTE
+		assert brf.detect_cell_encoding([cell]) == expected
+
+	@settings(max_examples=50, deadline=None)
+	@given(cells=st.lists(st.integers(min_value=0, max_value=255), min_size=0, max_size=3))
+	def test_probe_defaults_to_dots_byte_on_any_non_single_cell(self, cells):
+		assert brf.detect_cell_encoding(cells) == brf.ENCODING_DOTS_BYTE

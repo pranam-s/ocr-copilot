@@ -529,3 +529,44 @@ class TestProperties:
 		assert "<b>" not in html
 		assert "&lt;b&gt;" in html
 		assert "&amp;" in html
+
+
+class TestAdapterRobustness:
+	"""AR-013: the adapter is the pipeline's boundary; arbitrary garbage in
+	the OCR-dict shape must degrade, never raise."""
+
+	_WORD_DICTS = st.dictionaries(
+		keys=st.sampled_from(["text", "x", "y", "width", "height", "junk", ""]),
+		values=st.one_of(
+			st.none(),
+			st.text(max_size=12),
+			st.integers(min_value=-1000000, max_value=1000000),
+			st.floats(allow_nan=True, allow_infinity=True),
+			st.booleans(),
+			st.lists(st.integers(), max_size=2),
+		),
+		max_size=8,
+	)
+
+	@settings(max_examples=200, deadline=None)
+	@given(lines=st.lists(st.lists(_WORD_DICTS, max_size=5), max_size=6))
+	def test_adapter_never_raises_and_output_tokens_are_input_tokens(self, lines):
+		words = words_from_ocr_lines(lines)
+		input_texts = {
+			w["text"].strip()
+			for line in lines
+			for w in line
+			if isinstance(w.get("text"), str) and w["text"].strip()
+		}
+		for word in words:
+			assert word.text in input_texts
+
+	@settings(max_examples=200, deadline=None)
+	@given(lines=st.lists(st.lists(_WORD_DICTS, max_size=5), max_size=6))
+	def test_whole_pipeline_stays_exception_free_on_garbage(self, lines):
+		from structuredOCR.renderer import render_html_fragment
+
+		document = build_document(words_from_ocr_lines(lines))
+		linearize(document)
+		summarize(document)
+		render_html_fragment(document)
