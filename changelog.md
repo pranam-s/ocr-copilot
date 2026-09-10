@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.1 (unreleased)
+
+- Changed: default gestures moved to the NVDA+Shift+Control layer —
+  NVDA+Shift+Control+R (OCR screen), +W (OCR window), +O (OCR configured
+  region), +B (BRF to clipboard), +S (BRF to file). The 0.1.0 defaults
+  shadowed current core NVDA commands (NVDA+Shift+R = "Set row headers"
+  in Word and Excel, +W = "Toggle the magnifier", +O = laptop "Report
+  current object", +B = "Report battery status"); installing 0.1.0
+  silently removed them. Remaps made in Input Gestures are kept. See
+  ADR-0006.
+
 ## 0.1.0 (2026-09-09)
 
 Initial release.

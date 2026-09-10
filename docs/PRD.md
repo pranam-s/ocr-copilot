@@ -43,7 +43,7 @@ export (BRF), behind one gesture.
    row-by-row and the section headings, in browse mode, right now.
    Job: press gesture, navigate result, move on.
 2. **Braille reader** wants the same content on a refreshable display or
-   embosser. Job: NVDA+Shift+B, paste into a .brf file.
+   embosser. Job: NVDA+Shift+Control+B, paste into a .brf file.
 3. **Maintainer (owner)** wants tests to run headlessly in CI without a
    GUI or NVDA install. Job: `uv run pytest` on Linux.
 
@@ -71,5 +71,9 @@ export (BRF), behind one gesture.
   fallback + QA warnings), never data loss.
 - NVDA API churn on browseableMessage/HTML dialog (new surface in
   2026.1) → pinned minimum version, tested on 2026.2.
-- NVDA+Shift+R conflicts with Excel read-only toggle → documented
-  remap path.
+- Default gestures shadowing core NVDA commands (0.1.0 shipped
+  NVDA+Shift+R/W/O/B over "Set row headers", "Toggle the magnifier",
+  laptop "Report current object", "Report battery status"; this plan's
+  original risk note recorded only R and misidentified the command as an
+  Excel read-only toggle) → 0.1.1 rebinds to the NVDA+Shift+Control
+  layer (ADR-0006).

@@ -29,16 +29,25 @@ this one.
 
 | Gesture | Action |
 |---|---|
-| NVDA+Shift+R | OCR the whole screen, show structured result |
-| NVDA+Shift+W | OCR the foreground window, show structured result |
-| NVDA+Shift+O | OCR the region chosen by the "region mode" setting |
-| NVDA+Shift+B | Copy the last result to the clipboard as BRF |
-| NVDA+Shift+Control+B | Save the last result as a BRF file |
+| NVDA+Shift+Control+R | OCR the whole screen, show structured result |
+| NVDA+Shift+Control+W | OCR the foreground window, show structured result |
+| NVDA+Shift+Control+O | OCR the region chosen by the "region mode" setting |
+| NVDA+Shift+Control+B | Copy the last result to the clipboard as BRF |
+| NVDA+Shift+Control+S | Save the last result as a BRF file |
 
-Note: NVDA+Shift+R may conflict with NVDA's built-in "toggles the
-reporting of read-only cells" in Excel spreadsheets. If you use that,
-reassign this add-on's gesture in the Input Gestures dialog
-(NVDA+Control+G).
+About the choice of layer: releases before 0.1.1 used NVDA+Shift+R,
++W, +O and +B. Those chords are not free — in current NVDA they are core
+commands (NVDA+Shift+R = "Set row headers" in Word and Excel tables,
+NVDA+Shift+W = "Toggle the magnifier", NVDA+Shift+O = laptop "Report
+current object", NVDA+Shift+B = "Report battery status"), and a global
+add-on script silently shadows them. 0.1.1 moves every gesture to the
+NVDA+Shift+Control layer, which is unused by NVDA 2026.1/2026.2 and kept
+the same letters (R/W/O/B) so the muscle memory survives; the save
+command moved from NVDA+Shift+Control+B to NVDA+Shift+Control+S. If you
+remapped the old gestures in Input Gestures, your remaps follow the
+commands; if you never remapped, the four core commands work again
+unchanged. The add-on ships a test that fails if a future default
+gesture ever lands on a documented core binding again.
 
 ## Reading the result
 
@@ -56,10 +65,10 @@ The result opens in a browse-mode window:
 
 ## BRF export
 
-NVDA+Shift+B translates the last result's linearized text with NVDA's
-bundled liblouis (UEB grade 1 by default, configurable) and copies the
+NVDA+Shift+Control+B translates the last result's linearized text with
+NVDA's bundled liblouis (UEB grade 1 by default, configurable) and copies the
 computer-braille result to the clipboard — paste it into a `.brf` file for
-a braille display, a notetaker, or embossing. NVDA+Shift+Control+B saves
+a braille display, a notetaker, or embossing. NVDA+Shift+Control+S saves
 it straight to a file. The linearized form reads tables row by row:
 `Apples | 3 | 5`.
 
@@ -67,7 +76,7 @@ it straight to a file. The linearized form reads tables row by row:
 
 In NVDA's settings dialog, under "Structured OCR Copilot":
 
-- **Region mode** (`auto`, `screen`, `window`): what NVDA+Shift+O OCRs.
+- **Region mode** (`auto`, `screen`, `window`): what NVDA+Shift+Control+O OCRs.
   `auto` uses the navigator object when it is a real object, otherwise
   the foreground window.
 - **Automatically copy BRF**: also copy the BRF form of every result.

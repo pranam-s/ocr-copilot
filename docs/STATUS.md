@@ -94,8 +94,10 @@ effect at the next NVDA restart.
   from column-start alignment; wrapped table cells split across rows;
   multi-column page layouts read band-by-band. Dense app UIs produce
   noisier results than documents; the QA summary warns when uncertain.
-- NVDA+Shift+R collides with an Excel-only NVDA gesture (read-only
-  toggle); remap via Input Gestures if you use it (readme).
+- The 0.1.0 default gestures shadowed four core NVDA 2026.2 commands
+  (row headers, magnifier, report object, battery status); 0.1.1 moves
+  every default to the verified-free NVDA+Shift+Control layer (ADR-0006,
+  readme gesture table).
 - The default `brfTable` string is not validated against the installed
   table set at config time; an invalid value falls back through the
   chain at export time (logged).
@@ -106,8 +108,7 @@ effect at the next NVDA restart.
 ## Honest gaps / owner TODOs
 
 1. **Gesture UX not verified by an actual blind user.** The pipeline is
-   smoke-tested programmatically; nobody has pressed NVDA+Shift+R as a
-   user and judged the reading experience. Restart NVDA to pick up the
+   smoke-tested programmatically; nobody has pressed NVDA+Shift+Control+R as a user and judged the reading experience. Restart NVDA to pick up the
    audited build, then have 2–3 testers do exactly that before any
    public announcement.
 2. **`addon_url` is a placeholder** (`https://github.com/pranam-b/ocr-copilot`)
@@ -134,4 +135,4 @@ uv run scons                                                  # builds artifact
 ```
 NVDA smoke evidence: `spike/smoke_report.txt`; spike evidence:
 `spike/report.txt`. The add-on is installed — restart NVDA, press
-NVDA+Shift+R and read.
+NVDA+Shift+Control+R and read.

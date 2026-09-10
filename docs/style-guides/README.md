@@ -72,8 +72,9 @@ github.com/nvaccess/addonwiki, NVDA source (nvaccess/nvda)
   manifests come from `manifest-translated.ini.tpl`.
 - Gestures are plain `script` methods mapped in
   `__gestures`; users remap in Input Gestures — never hardcode
-  alternatives that fight core bindings (see the NVDA+Shift+R note in
-  the readme).
+  alternatives that fight core bindings (see the gesture-layer note in
+  the readme and ADR-0006; the inventory in
+  `tests/unit/nvda_core_chords.py` backs the collision test).
 
 ## 5. Testing practice — docs.pytest.org, hypothesis.readthedocs.io
 

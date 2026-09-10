@@ -20,11 +20,14 @@ addon_info = AddonInfo(
 		"reading order, shown in browse mode. Can also export the result as "
 		"computer-braille BRF. Free and fully offline; no cloud services."
 	),
-	addon_version="0.1.0",
+	addon_version="0.1.1",
 	# Translators: what's new content for the add-on version.
 	addon_changelog=_(
-		"Initial release: OCR of screen/window with structure reconstruction, "
-		"browse-mode HTML results, BRF export to clipboard or file."
+		"Default gestures moved to the NVDA+Shift+Control layer "
+		"(OCR: Shift+Control+R/W/O, BRF copy: Shift+Control+B, save: "
+		"Shift+Control+S): the 0.1.0 defaults shadowed core NVDA commands "
+		"(row headers, magnifier, report object, battery status). Remaps "
+		"made in Input Gestures are kept."
 	),
 	addon_author="Pranam Bhat",
 	# TODO(owner): confirm the canonical repository URL before store submission.

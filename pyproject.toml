@@ -1,6 +1,6 @@
 [project]
 name = "structuredOCR-addon"
-version = "0.1.0"
+version = "0.1.1"
 description = "NVDA add-on: structured (headings, tables, lists, reading order) OCR results with BRF export"
 maintainers = [
 	{ name = "Pranam Bhat" },

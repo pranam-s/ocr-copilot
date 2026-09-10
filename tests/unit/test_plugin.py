@@ -2,6 +2,7 @@
 
 
 from conftest import FakeUwpOcr, load_fixture_lines
+from nvda_core_chords import DOCUMENTED_NVDA_CORE_CHORDS
 
 MODULE = "structuredOCR"
 
@@ -21,11 +22,23 @@ class TestGestures:
 		# per-class key when walking the MRO.
 		cls_dict = type(fake_nvda.plugin).__dict__
 		gestures = next(v for k, v in cls_dict.items() if k.endswith("__gestures"))
-		assert gestures["kb:NVDA+Shift+R"] == "ocrScreen"
-		assert gestures["kb:NVDA+Shift+W"] == "ocrWindow"
-		assert gestures["kb:NVDA+Shift+O"] == "ocrRegion"
-		assert gestures["kb:NVDA+Shift+B"] == "copyBrf"
-		assert gestures["kb:NVDA+Shift+Control+B"] == "saveBrfFile"
+		assert gestures["kb:NVDA+Shift+Control+R"] == "ocrScreen"
+		assert gestures["kb:NVDA+Shift+Control+W"] == "ocrWindow"
+		assert gestures["kb:NVDA+Shift+Control+O"] == "ocrRegion"
+		assert gestures["kb:NVDA+Shift+Control+B"] == "copyBrf"
+		assert gestures["kb:NVDA+Shift+Control+S"] == "saveBrfFile"
+
+	def test_default_gestures_do_not_shadow_core_bindings(self, fake_nvda):
+		# AR-003 regression: the original defaults (NVDA+Shift+R/W/O/B)
+		# hijacked live NVDA 2026.2 commands. Every default gesture must be
+		# absent from the documented core inventory extracted from the
+		# installed NVDA (tests/unit/nvda_core_chords.py).
+		cls_dict = type(fake_nvda.plugin).__dict__
+		gestures = next(v for k, v in cls_dict.items() if k.endswith("__gestures"))
+		assert gestures, "no default gestures defined"
+		for key in gestures:
+			chord = key.removeprefix("kb:").lower()
+			assert chord not in DOCUMENTED_NVDA_CORE_CHORDS, f"{key} shadows a documented core NVDA command"
 
 	def test_scripts_exist_and_documented(self, fake_nvda):
 		plugin = fake_nvda.plugin

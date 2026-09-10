@@ -166,5 +166,8 @@ the loop); the live NVDA smoke run (502 words → 52 blocks incl. 10 tables,
 fixes, so gestures should be re-tried after the rebuilt add-on is loaded at
 next NVDA restart; CI workflows are parse-validated with current action refs
 but never executed remotely (no pushes yet); heuristics remain heuristics —
-the QA summary warns when a capture looks unreliable. NVDA+Shift+R collides
-with an Excel-only NVDA gesture (read-only toggle), documented for remapping.
+the QA summary warns when a capture looks unreliable. The 0.1.0 default
+gestures shadowed four core NVDA 2026.2 commands (row headers, magnifier,
+report object, battery status); 0.1.1 moves them to the NVDA+Shift+Control
+layer (ADR-0006). An earlier draft of this paragraph understated the
+conflict as Excel-only.

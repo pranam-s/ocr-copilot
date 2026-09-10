@@ -39,7 +39,7 @@ _ = gettext.gettext
 #: Registered configuration section for this add-on.
 CONFIG_SPEC = {
 	"structuredOCR": {
-		# What NVDA+Shift+O OCRs: the foreground window, the whole screen,
+		# What NVDA+Shift+Control+O OCRs: the foreground window, the whole screen,
 		# or auto (navigator object when it is a real object, else window).
 		"regionMode": "option(auto, screen, window, default=auto)",
 		# Also copy the BRF form of every result to the clipboard.
@@ -238,10 +238,18 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		"""Save the last structured OCR result as a BRF file."""
 		self._export_brf(to_file=True)
 
+	# Default gestures live on the NVDA+Shift+Control layer: the plain
+	# NVDA+Shift+R/W/O/B layer is taken by current core commands ("Set row
+	# headers", "Toggle the magnifier", laptop "Report current object",
+	# "Report battery status"), and a GlobalPlugin script would silently
+	# shadow them. Every chord below is verified absent from the installed
+	# NVDA 2026.2 documentation and runtime; tests/unit/test_plugin.py
+	# asserts that against the extracted core-gesture inventory, and
+	# everything remains remappable in Input Gestures.
 	__gestures = {
-		"kb:NVDA+Shift+R": "ocrScreen",
-		"kb:NVDA+Shift+W": "ocrWindow",
-		"kb:NVDA+Shift+O": "ocrRegion",
-		"kb:NVDA+Shift+B": "copyBrf",
-		"kb:NVDA+Shift+Control+B": "saveBrfFile",
+		"kb:NVDA+Shift+Control+R": "ocrScreen",
+		"kb:NVDA+Shift+Control+W": "ocrWindow",
+		"kb:NVDA+Shift+Control+O": "ocrRegion",
+		"kb:NVDA+Shift+Control+B": "copyBrf",
+		"kb:NVDA+Shift+Control+S": "saveBrfFile",
 	}
