@@ -124,8 +124,10 @@ findings, no P0) was fixed in priority order:
   every default to the verified-free NVDA+Shift+Control layer (ADR-0006,
   readme gesture table).
 - The default `brfTable` string is not validated against the installed
-  table set at config time; an invalid value falls back through the
-  chain at export time (logged).
+  table set at config time; an invalid value silently falls through the
+  chain at export time — per-table skips are not logged (the pure module
+  has no logging plumbing); only exhaustion of the whole chain is
+  announced/logged by the plugin.
 - The structurer's QA warning strings are English-only (the pure
   module deliberately has no gettext plumbing); the plugin's own
   messages go through `_`.

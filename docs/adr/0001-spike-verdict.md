@@ -21,7 +21,12 @@ tables failed. Three questions needed live answers in NVDA:
 1. **GO.** Exact signature captured:
    `(message, title=None, isHtml=False, closeButton=False, copyButton=False, sanitizeHtmlFunc=<nh3.clean>)`.
    The call with isHtml/close/copy succeeded; the result window is the
-   new WebView-based browse-mode dialog (NVDA 2026.1, #4908).
+   new WebView-based browse-mode dialog (NVDA 2026.1). *Corrected
+   2026-09-11: an earlier version of this line credited PR #4908 to the
+   2026.1 dialog rework; #4908 is the original introduction of
+   `browseableMessage` in NVDA 2016.2 (verified against the installed
+   copy's changes.html). The add-on's readme/buildVars version-floor
+   wording was fixed in the same pass (AR-006).*
 2. **GO.** nh3 preserves `<h1>`–`<h6>`, `<table>`, `<th scope="col">`,
    `<tr>`, `<td>`, `<ul>`, `<li>`, `<p>`; it normalizes tables by adding
    `<tbody>`. No custom sanitizer allowlist needed.

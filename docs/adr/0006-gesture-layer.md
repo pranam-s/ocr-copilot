@@ -34,8 +34,8 @@ letters, plus S for the save command:
 | NVDA+Shift+Control+B | Copy BRF |
 | NVDA+Shift+Control+S | Save BRF file |
 
-Rationale: the layer is unused by NVDA 2026.1/2026.2 (verified: zero
-occurrences of NVDA+Shift+Control+R/W/O/B/S in
+Rationale: the layer is unused by NVDA 2026.2 (verified: zero
+occurrences of NVDA+Shift+Control+R/W/O/B/S in the installed 2026.2
 `userGuide.html`/`keyCommands.html` and in `library.zip` bytecode), it
 works in both desktop and laptop key layouts, and keeping R/W/O/B
 preserves the 0.1.0 muscle memory — only the Control key is added.

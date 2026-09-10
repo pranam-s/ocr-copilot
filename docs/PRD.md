@@ -61,7 +61,10 @@ export (BRF), behind one gesture.
 
 - Python is mandatory (it is NVDA's runtime) — documented exception to
   the owner's no-Python portfolio rule (ADR-0002).
-- Minimum NVDA 2026.1 (browseableMessage isHtml, #4908).
+- Minimum NVDA 2026.1 — the version family the add-on was developed and
+  spike-validated against (API history corrected 2026-09-11, AR-006:
+  HTML browseableMessage is 2016.2 #4908, copy/close buttons 2024.2
+  #17018, nh3-by-default 2025.1).
 - GPL-3.0-or-later; no bundled third-party binaries.
 - Deterministic heuristics only in v0.1; no network calls anywhere.
 

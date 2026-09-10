@@ -34,7 +34,10 @@ addon_info = AddonInfo(
 	addon_url="https://github.com/pranam-b/ocr-copilot",
 	addon_sourceURL="https://github.com/pranam-b/ocr-copilot",
 	addon_docFileName="readme.html",
-	# ui.browseableMessage(isHtml=True) requires NVDA 2026.1.
+	# 2026.1 is the version family this add-on was developed and
+	# spike-validated against (tested on 2026.2), not the API appearance:
+	# browseableMessage isHtml dates to 2016.2 (#4908), copy/close buttons
+	# to 2024.2 (#17018), nh3 sanitization by default to 2025.1.
 	addon_minimumNVDAVersion="2026.1.0",
 	# Verified against NVDA 2026.2 on the dev machine.
 	addon_lastTestedNVDAVersion="2026.2.0",

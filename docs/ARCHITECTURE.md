@@ -108,11 +108,11 @@ failure is announced; it never crashes NVDA.
 
 ## Build / test / lint
 
-- `uv sync` creates the dev environment (scons 4.10, Markdown, pytest,
+- `uv sync` creates the dev environment (scons, Markdown, pytest,
   pytest-cov, hypothesis, ruff, mypy).
 - `uv run scons` produces `structuredOCR-<version>.nvda-addon`.
 - `uv run pytest --cov --cov-branch` gates at ≥90/90 in CI
-  (.github/workflows/unitTests.yml).
+  (.github/workflows/ci.yml, consolidated 2026-09-09).
 - ruff (tabs, line length 110, template conventions) and mypy: strict on
   the pure modules; the plugin glue gets explicit named relaxations
   because NVDA ships no type stubs.

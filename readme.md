@@ -41,7 +41,8 @@ commands (NVDA+Shift+R = "Set row headers" in Word and Excel tables,
 NVDA+Shift+W = "Toggle the magnifier", NVDA+Shift+O = laptop "Report
 current object", NVDA+Shift+B = "Report battery status"), and a global
 add-on script silently shadows them. 0.1.1 moves every gesture to the
-NVDA+Shift+Control layer, which is unused by NVDA 2026.1/2026.2 and kept
+NVDA+Shift+Control layer, which is unused by current NVDA (verified
+against the installed 2026.2 documentation and runtime), and kept
 the same letters (R/W/O/B) so the muscle memory survives; the save
 command moved from NVDA+Shift+Control+B to NVDA+Shift+Control+S. If you
 remapped the old gestures in Input Gestures, your remaps follow the
@@ -103,8 +104,14 @@ In NVDA's settings dialog, under "Structured OCR Copilot":
 
 1. Grab `structuredOCR-<version>.nvda-addon` from the releases page.
 2. Open it (or press Enter on it) and confirm the add-on installation.
-3. Requires NVDA 2026.1 or later (it uses `ui.browseableMessage` with
-   HTML, introduced in 2026.1). Tested on NVDA 2026.2, Windows 11.
+3. Requires NVDA 2026.1 or later, tested on NVDA 2026.2 (Windows 11).
+   The floor is the version family this add-on was developed and
+   spike-validated against, not the API itself: HTML
+   `ui.browseableMessage` dates to NVDA 2016.2 (#4908), the copy/close
+   buttons it passes to the dialog to 2024.2 (#17018), and nh3
+   sanitization of `isHtml=True` messages is NVDA default since 2025.1
+   (the renderer HTML-escapes on its own, so older builds would still be
+   safe — they are just untested).
 
 ## Build from source
 
