@@ -158,6 +158,17 @@ class FakeLog:
 	debugWarning = error = exception = warning = info = debug = _rec
 
 
+class FakeAddonHandler(types.ModuleType):
+	"""addonHandler stand-in recording initTranslation calls."""
+
+	def __init__(self):
+		super().__init__("addonHandler")
+		self.init_translation_calls = 0
+
+	def initTranslation(self):
+		self.init_translation_calls += 1
+
+
 class FakeFileDialog:
 	"""wx.FileDialog stand-in whose outcome the test controls."""
 
@@ -251,11 +262,13 @@ def _build_and_install_fakes() -> None:
 	api = FakeApi()
 	conf = FakeConfigConf()
 	log = FakeLog()
+	addon_handler = FakeAddonHandler()
 	fakes = {
 		"globalPluginHandler": _module(
 			"globalPluginHandler",
 			GlobalPlugin=type("GlobalPlugin", (), {"__init__": lambda self, *a, **kw: None}),
 		),
+		"addonHandler": addon_handler,
 		"logHandler": _module("logHandler", log=log),
 		"ui": ui,
 		"api": api,
@@ -296,6 +309,7 @@ def fake_nvda():
 		log=FAKES["logHandler"].log,
 		wx=FAKES["wx"],
 		content_recog=FAKES["contentRecog"],
+		addon_handler=FAKES["addonHandler"],
 		plugin=structuredOCR.GlobalPlugin(),
 	)
 

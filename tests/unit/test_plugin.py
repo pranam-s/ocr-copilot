@@ -15,6 +15,12 @@ class TestConfig:
 		assert "autoCopyBrf" in spec
 		assert "brfTable" in spec
 
+	def test_init_translation_called_at_import(self, fake_nvda):
+		# AR-005: the NVDA developer guide requires addonHandler.initTranslation()
+		# before any translatable string resolves for the add-on; without it
+		# `_` only ever resolves NVDA-core messages.
+		assert fake_nvda.addon_handler.init_translation_calls >= 1
+
 
 class TestGestures:
 	def test_gesture_map_present(self, fake_nvda):

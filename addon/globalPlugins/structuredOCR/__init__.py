@@ -19,6 +19,7 @@
 
 import gettext
 
+import addonHandler
 import api
 import config
 import globalPluginHandler
@@ -30,9 +31,12 @@ from logHandler import log
 
 from . import brf, renderer, structurer
 
-# NVDA installs its translation domain before loading plugins, so this
-# `_` resolves NVDA/add-on translations at runtime and stays a plain
-# gettext passthrough in headless tests.
+# Required by the NVDA developer guide before any translatable string is
+# looked up: it installs this add-on's translation domain. Without it the
+# `_` below would only ever resolve NVDA-core messages, never this
+# add-on's. In headless tests `addonHandler` is a fake that records the
+# call (tests/unit/conftest.py).
+addonHandler.initTranslation()
 _ = gettext.gettext
 
 #: Registered configuration section for this add-on.
@@ -55,7 +59,7 @@ _TITLE = "Structured OCR result"
 def _register_config() -> None:
 	try:
 		config.conf.spec.update(CONFIG_SPEC)
-	except Exception:  # pragma: no cover - defensive, config is core-stable
+	except Exception:
 		log.exception("Could not register structuredOCR config spec")
 
 
