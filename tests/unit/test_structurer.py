@@ -1,8 +1,8 @@
 # Unit and property tests for the pure structure engine.
 
+from conftest import load_fixture
 from hypothesis import given, settings
 from hypothesis import strategies as st
-
 from structuredOCR.structurer import (
 	Document,
 	Heading,
@@ -16,8 +16,6 @@ from structuredOCR.structurer import (
 	summarize,
 	words_from_ocr_lines,
 )
-
-from conftest import load_fixture
 
 
 def W(text, x, y, w, h):
