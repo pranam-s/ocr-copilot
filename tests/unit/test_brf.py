@@ -44,7 +44,7 @@ def test_cells_to_brf_dots_byte_hello_word():
 def test_cells_to_brf_dots_byte_rejects_8dot_cells():
 	# Dots 7-8 have no 6-dot BRF character; corrupting silently is worse
 	# than failing loudly (the plugin announces translation failure).
-	with pytest.raises(ValueError, match="dots 7-8"):
+	with pytest.raises(ValueError, match=r"^cell \d+ uses dots 7-8"):
 		brf.cells_to_brf([64], brf.ENCODING_DOTS_BYTE)
 
 
@@ -77,7 +77,7 @@ def test_cells_to_brf_masks_high_bits():
 
 
 def test_cells_to_brf_unknown_encoding_raises():
-	with pytest.raises(ValueError, match="unknown cell encoding"):
+	with pytest.raises(ValueError, match=r"^unknown cell encoding"):
 		brf.cells_to_brf([1], "nonsense")
 
 
@@ -133,7 +133,7 @@ def test_translate_to_brf_raises_after_chain_exhausted(monkeypatch):
 
 
 def test_translate_to_brf_empty_chain():
-	with pytest.raises(ValueError, match="empty braille table chain"):
+	with pytest.raises(ValueError, match=r"^empty braille table chain$"):
 		brf.translate_to_brf("h", table_chain=())
 
 

@@ -43,6 +43,15 @@ lint = [
 	"ruff>=0.16.7",
 	"mypy>=2.3.1",
 ]
+# Not part of `dev` so CI's test/lint sync stays lean; run with
+# `uv run --group mutation mutmut run`.
+# mutmut 3 needs fork() and refuses native Windows (upstream
+# boxed/mutmut#397: WSL only, and this repo has never had WSL); 2.5.1 is
+# the last release with native Windows support, verified working on
+# CPython 3.13. Bump to >=3 for WSL or Linux CI runs.
+mutation = [
+	"mutmut>=2.5.1,<3",
+]
 dev = [
 	{ include-group = "build" },
 	{ include-group = "test" },
@@ -52,6 +61,18 @@ dev = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
+
+[tool.mutmut]
+# Pure modules only: they are the correctness core (OCR words -> document
+# model -> BRF bytes) and run headless. The NVDA-boundary plugin glue is
+# exercised through mocks, so mutation results there measure the fakes,
+# not the code. Renderer can be added after the first score is recorded.
+paths_to_mutate = [
+	"addon/globalPlugins/structuredOCR/structurer.py",
+	"addon/globalPlugins/structuredOCR/brf.py",
+]
+tests_dir = "tests"
+runner = "python -m pytest -x -q"
 
 [tool.coverage.run]
 branch = true
@@ -108,6 +129,7 @@ exclude = ["site_scons", "spike"]
 [[tool.mypy.overrides]]
 module = [
 	"globalPluginHandler",
+	"addonHandler",
 	"gui",
 	"wx",
 	"logHandler",

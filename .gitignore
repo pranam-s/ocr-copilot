@@ -25,3 +25,7 @@ addon/doc/*.css
 .vscode/
 .idea/
 .hypothesis/
+
+# mutation testing cache
+.mutmut-cache
+mutants/

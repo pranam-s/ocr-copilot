@@ -24,11 +24,11 @@ from collections.abc import Callable, Mapping, Sequence
 
 from .structurer import Document, linearize
 
-# Cell int for the probe word "h": BRF ASCII 'h' is 0x68 (104); the raw
-# UEB dot byte for dots 1-2-5 is 19.
+# Cell int for the probe word "h": BRF ASCII 'h' is 0x68 (104); a raw
+# UEB dot byte for dots 1-2-5 would be 19. Only the 104 comparison is
+# load-bearing: everything else conservatively classifies as dots_byte.
 _PROBE_WORD = "h"
 _BRF_ASCII_H = ord("h")
-_DOTS_BYTE_H = 0b00010011  # dots 1,2,5
 
 EncodingName = str
 ENCODING_BRF_ASCII: EncodingName = "brf_ascii"
