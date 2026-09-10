@@ -87,7 +87,7 @@ class TestOcrFlow:
 		received = []
 		plugin._recognize((1, 2, 300, 200), received.append)
 		assert len(FakeUwpOcr.calls) == 1
-		pixels, img_info, callback = FakeUwpOcr.calls[0]
+		_pixels, img_info, callback = FakeUwpOcr.calls[0]
 		assert (img_info.recogWidth, img_info.recogHeight) == (300, 200)
 		assert callback is not None
 

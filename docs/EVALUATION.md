@@ -1,10 +1,11 @@
 # Evaluation — structuredOCR
 
-Measured: 2026-09-09 ~01:45 IST, on the owner's Windows 11 VM (uv-managed
-CPython 3.13.15, pytest 8.4.2, hypothesis 6.142.4), after the
-production-readiness pass. Every number below is from an actual run of
-this repo; `docs/STATUS.md` is the session ledger, this file records how
-the project is evaluated and what the runs say.
+Measured: 2026-09-09 ~01:45 IST (initial) and 2026-09-11 ~03:00 IST
+(adversarial-review fixes, dependency upgrade), on the owner's Windows
+11 VM (uv-managed CPython 3.13.15, pytest 9.1.1, hypothesis 6.168.0).
+Every number below is from an actual run of this repo; `docs/STATUS.md`
+is the session ledger, this file records how the project is evaluated
+and what the runs say.
 
 ## Test suite
 
@@ -13,12 +14,12 @@ the project is evaluated and what the runs say.
 imports and the NVDA-glue module is exercised through fake NVDA modules
 (`tests/conftest.py`).
 
-**Result: 124 tests, all passing in ~1 s.**
+**Result: 125 tests, all passing in ~1.5 s.**
 
 | File | Tests | What is actually asserted |
 |---|---|---|
 | `tests/unit/test_structurer.py` | 57 | The whole reconstruction pipeline: noise filter, line clustering (height-discrimination), body-height-relative headings (level ranking, caps rule), table detection (column-start gaps ≥0.8 body heights, header row, cell assignment, run ended by alignment drift, degenerate single-center cluster degrading to paragraphs), list markers (exact tokens, ambiguous-cap enumeration, runs ended by non-list lines), paragraph merge + hyphenation repair, linearized reading order, `summarize()` warnings; golden fixtures from real capture geometry (`tests/unit/fixtures/`) plus **hypothesis property tests**: top-down block order, row-major table cells, arbitrary text survives HTML escaping |
-| `tests/unit/test_plugin.py` | 27 | NVDA glue against fakes: gesture scripts, region resolution (`auto`/`screen`/`window`), OCR orchestration, browseableMessage call shape (fragment + title), QA-summary announcement, BRF clipboard/file export incl. clipboard-refusal and write-failure announcements, settings spec + config plumbing |
+| `tests/unit/test_plugin.py` | 28 | NVDA glue against fakes: gesture scripts, region resolution (`auto`/`screen`/`window`), OCR orchestration, browseableMessage call shape (fragment + title), QA-summary announcement, BRF clipboard/file export incl. clipboard-refusal and write-failure announcements, settings spec + config plumbing, and the AR-003 regression: no default gesture may sit on a documented core NVDA chord (pinned against `tests/unit/nvda_core_chords.py`, extracted from the installed NVDA 2026.2 docs) |
 | `tests/unit/test_brf.py` | 22 | Cell-encoding probe (`brf_ascii` vs `dots_byte`, conservative default), the `en-us-brf.dis` dots table (complete 64-cell map; row-for-row identity with the installed `.dis` when NVDA is present, else skipped), table fallback chain (`brfTable` → `en-ueb-g1.ctb` → `en-us-g1.ctb`), golden BRF from the spike-measured liblouis cell sequence, failure announcement paths — against a fake `louisHelper` |
 | `tests/unit/test_renderer.py` | 18 | Document → HTML fragment (no wrapper tags — ADR-0005): h1–h4 levels clamped, semantic lists **including nested sublists and level-jump clamping**, `th scope="col"` tables, tables followed by more blocks, escaping of recognized text (also property-tested); golden fixture JSON → exact HTML |
 
@@ -27,31 +28,56 @@ imports and the NVDA-glue module is exercised through fake NVDA modules
 `uv run pytest --cov --cov-branch --cov-report=term-missing` (branch mode;
 CI gates the same command at `--cov-fail-under=90`).
 
-| Module | Stmts | Miss | Branch | Cover |
-|---|---|---|---|---|
-| `__init__.py` (plugin glue) | 129 | 0 | 26/26 | **100.0%** |
-| `brf.py` | 58 | 0 | 18/18 | **100.0%** |
-| `renderer.py` | 58 | 0 | 27/28 | 98.8% |
-| `structurer.py` | 366 | 0 | 109/110 | 99.8% |
-| **Total** | 611 | **0** | 180/182 | **99.7%** |
+| Module | Stmts | Miss | Branch | BrPart | Cover | Missing |
+|---|---|---|---|---|---|---|
+| `__init__.py` (plugin glue) | 129 | 0 | 26 | 0 | **100.0%** | |
+| `brf.py` | 58 | 0 | 18 | 0 | **100.0%** | |
+| `renderer.py` | 58 | 0 | 28 | 1 | 98.8% | 97->88 |
+| `structurer.py` | 366 | 0 | 110 | 1 | 99.8% | 654->642 |
+| **Total** | 611 | **0** | 182 | **2** | **99.7%** | |
 
 Residue, stated rather than hidden — exactly two partial branches, both
 the same compiler artifact: `renderer.py` 97→88 and `structurer.py`
-655→643 are the fall-through of the *last* `case` arm of a `match` over
+654→642 are the fall-through of the *last* `case` arm of a `match` over
 an exhaustive block union. A block that is neither `Table` (after the
 earlier arms failed) nor anything else cannot exist in the union, so
 the arc is unreachable by construction; adding a dead `case _:` arm to
 green the number would be worse than reporting it. Every reachable line
 and branch in the package is covered.
 
-## Static gates (run 2026-09-09)
+## Static gates (run 2026-09-11 after the dependency upgrade)
 
 | Gate | Command | Result |
 |---|---|---|
-| Lint | `uv run ruff check .` | All checks passed |
+| Lint | `uv run ruff check .` | All checks passed (ruff 0.16.7's broadened default rule set adopted; every new finding fixed or justified in `pyproject.toml`) |
 | Format | `uv run ruff format --check .` | all files already formatted |
-| Types | `uv run mypy` (strict on the pure modules; named relaxations on the NVDA-boundary module) | Success: no issues in 4 source files |
-| Deps | `uv lock --upgrade` | re-resolved identical pins (already latest: scons 4.10.1, Markdown 3.10, pytest 8.4.2, pytest-cov 7.0.0, hypothesis 6.142.4, coverage 7.10.7, ruff 0.14.5, mypy 1.19.0) |
+| Types | `uv run mypy` (strict on the pure modules; named relaxations on the NVDA-boundary module) | Success: no issues in 4 source files (mypy 2.3.1) |
+
+### Dependency audit correction (2026-09-11) — AR-001
+
+The 2026-09-09 audit recorded here that `uv lock --upgrade`
+"re-resolved identical pins (deps were already at latest: scons 4.10.1,
+…, mypy 1.19.0)". **That claim was false**, and this file carried it
+until 2026-09-11: live PyPI shows all eight pins were stale at that
+moment (two had newer releases dating from months earlier), and the
+`==` pins in `pyproject.toml` made `uv lock --upgrade` structurally
+unable to move anything — a no-op whose output was then misdescribed as
+verification of "already at latest". The correct fix has two parts:
+
+1. Dev dependencies are now `>=` ranges; the tested resolution lives in
+   `uv.lock`, and `uv lock --upgrade` can actually move.
+2. The real upgrade was run on 2026-09-11 and moved all eight:
+   scons 4.10.1→**4.11.1**, Markdown 3.10→**3.10.3**, pytest
+   8.4.2→**9.1.1** (major), pytest-cov 7.0.0→**7.1.0**, hypothesis
+   6.142.4→**6.168.0**, coverage 7.10.7→**7.16.0**, ruff
+   0.14.5→**0.16.7**, mypy 1.19.0→**2.3.1** (major). Fallout: none in
+   the suite (125 passed unchanged); ruff's new default rules produced
+   22 findings, all fixed at the code level (import order, a
+   `TypeError` for the wrong-type branch of `_to_float`, dead `int()`
+   cast, generator in `all()`, `ClassVar` annotations, unused-variable
+   renames) or explicitly justified as NVDA-boundary relaxations in
+   `pyproject.toml` (blind excepts, the `__gestures` mapping, the
+   add-on-fixed module name, the build-date stamp).
 
 CI (`.github/workflows/ci.yml`) runs lint + types + `pytest --cov
 --cov-branch --cov-fail-under=90` on ubuntu-latest, repeats the
@@ -93,7 +119,7 @@ the gettext-free Windows build.
   screen-reader user should eyeball one exported `.brf` before
   trusting it (STATUS.md, owner TODO).
 - **No blind-user UX verdict.** The pipeline is smoke-tested
-  programmatically; nobody has pressed NVDA+Shift+R as a user and
+  programmatically; nobody has pressed NVDA+Shift+Control+R as a user and
   judged the reading experience. 2–3 testers before any public
   posting.
 - **Heuristic quality is measured against synthetic + one real

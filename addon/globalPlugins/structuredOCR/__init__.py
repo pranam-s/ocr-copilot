@@ -19,15 +19,14 @@
 
 import gettext
 
-import globalPluginHandler
-import gui
-import wx
-from logHandler import log
-
 import api
 import config
+import globalPluginHandler
+import gui
 import screenBitmap
 import ui
+import wx
+from logHandler import log
 
 from . import brf, renderer, structurer
 

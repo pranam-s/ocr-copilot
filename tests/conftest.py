@@ -10,6 +10,7 @@ import json
 import sys
 import types
 from pathlib import Path
+from typing import ClassVar
 
 import pytest
 
@@ -198,8 +199,10 @@ class FakeRecogResult:
 
 class FakeUwpOcr:
 	language = "en-US"
-	calls: list = []
-	result_data: list = []
+	# Deliberately shared across instances so tests can inspect the last
+	# call without holding the fake object (reset in the fixture).
+	calls: ClassVar[list] = []
+	result_data: ClassVar[list] = []
 
 	def recognize(self, pixels, img_info, on_result):
 		type(self).calls.append((pixels, img_info, on_result))

@@ -3,7 +3,6 @@
 from pathlib import Path
 
 import pytest
-
 from structuredOCR import brf
 from structuredOCR.structurer import Document, Paragraph
 
@@ -122,7 +121,7 @@ def test_translate_to_brf_dots_byte_runtime(monkeypatch):
 def test_translate_to_brf_falls_back_to_next_table(monkeypatch):
 	fake = FakeLouisHelper(fail_tables=("en-ueb-g1.ctb",))
 	monkeypatch.setitem(__import__("sys").modules, "louisHelper", fake)
-	text, table = brf.translate_to_brf("h")
+	_table, table = brf.translate_to_brf("h")
 	assert table == "en-us-g1.ctb"
 
 

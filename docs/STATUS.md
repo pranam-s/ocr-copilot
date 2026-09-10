@@ -34,16 +34,41 @@ found and fixed four real defects before any release:
 4. **A refused clipboard copy announced success.** `api.copyToClip`
    returning False was swallowed; it now announces the failure.
 
-Also: `uv lock --upgrade` re-resolved identical pins (deps were
-already at latest: scons 4.10.1, pytest 8.4.2, hypothesis 6.142.4,
-ruff 0.14.5, mypy 1.19.0); two provably unreachable guards were
+Also: two provably unreachable guards were
 removed rather than fake-covered; CI was consolidated into
 `.github/workflows/ci.yml` with Ubuntu lint/types/tests+coverage, the
 same coverage gate on `windows-latest`, and a Windows `scons` build
 job uploading the artifact; `build_addon.yml` is now release-only.
-The rebuilt `structuredOCR-0.1.0.nvda-addon` has been extracted over
-the installed copy in `%APPDATA%\nvda\addons\structuredOCR` — it takes
-effect at the next NVDA restart.
+**Correction (2026-09-11, AR-001):** this pass originally recorded
+"`uv lock --upgrade` re-resolved identical pins (deps were already at
+latest)". That was false — the `==` pins made the command a no-op and
+all eight pins were in fact stale; see EVALUATION.md for the corrected
+record. The real upgrade (2026-09-11) moved all eight, including the
+pytest 9 and mypy 2 majors, with the suite green before and after.
+
+## Adversarial-review pass (2026-09-11)
+
+An independent adversarial review (`docs/ADVERSARIAL-REVIEW.md`, 14
+findings, no P0) was fixed in priority order:
+
+1. **AR-003 (P1): the 0.1.0 default gestures shadowed four live NVDA
+   2026.2 core commands** (NVDA+Shift+R "Set row headers" in Word and
+   Excel, +W "Toggle the magnifier", +O laptop "Report current object",
+   +B "Report battery status") — a GlobalPlugin script outranks global
+   commands, so installing the add-on silently removed them. Every
+   default moved to the verified-free NVDA+Shift+Control layer, same
+   letters (ADR-0006); a regression test pins defaults against the
+   documented core-chord inventory extracted from the installed NVDA.
+   The old readme note disclosed only R and misdescribed it as an
+   Excel-only "read-only cells" toggle; the readme now tells the real
+   story. Version 0.1.1.
+2. **AR-001/AR-002 (P1/P2): the falsified dependency-audit record was
+   corrected** (see EVALUATION.md) and the real upgrade applied with
+   `>=` ranges: scons 4.11.1, Markdown 3.10.3, pytest 9.1.1,
+   pytest-cov 7.1.0, hypothesis 6.168.0, coverage 7.16.0, ruff 0.16.7,
+   mypy 2.3.1. Ruff's broadened default rule set surfaced 22 findings;
+   all were fixed in code or explicitly justified as NVDA-boundary
+   relaxations.
 
 ## What is done and verified
 

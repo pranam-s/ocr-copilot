@@ -19,7 +19,6 @@ import statistics
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
-
 # --------------------------------------------------------------------------- #
 # Input model
 # --------------------------------------------------------------------------- #
@@ -51,7 +50,7 @@ class Word:
 def _to_float(value: object) -> float:
 	"""Convert an OCR numeric field, rejecting anything non-numeric."""
 	if isinstance(value, bool) or not isinstance(value, (int, float, str)):
-		raise ValueError(f"not numeric: {value!r}")
+		raise TypeError(f"not numeric: {value!r}")
 	return float(value)
 
 
@@ -489,7 +488,7 @@ def _list_levels(x0s: Sequence[float], body_height: float, tuning: Tuning) -> li
 	"""Bucket item indentations into at most ``max_list_levels`` levels."""
 	threshold = body_height * tuning.list_level_factor
 	min_x = min(x0s)
-	return [min(int(round((x0 - min_x) / threshold)), tuning.max_list_levels - 1) for x0 in x0s]
+	return [min(round((x0 - min_x) / threshold), tuning.max_list_levels - 1) for x0 in x0s]
 
 
 def _build_list_block(

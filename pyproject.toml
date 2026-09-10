@@ -24,20 +24,24 @@ package = false
 [project.urls]
 Repository = "https://github.com/pranam-b/ocr-copilot"
 
+# Dev dependencies are declared as >= ranges: the lockfile (uv.lock)
+# records the exact tested resolution, and `uv lock --upgrade` can
+# actually move (with == pins it cannot, which is how the 2026-09-09
+# audit recorded a no-op as "already at latest" — see AR-001).
 [dependency-groups]
 build = [
-	"scons==4.10.1",
-	"Markdown==3.10",
+	"scons>=4.11.1",
+	"Markdown>=3.10.3",
 ]
 test = [
-	"pytest==8.4.2",
-	"pytest-cov==7.0.0",
-	"hypothesis==6.142.4",
-	"coverage==7.10.7",
+	"pytest>=9.1.1",
+	"pytest-cov>=7.1.0",
+	"hypothesis>=6.168.0",
+	"coverage>=7.16.0",
 ]
 lint = [
-	"ruff==0.14.5",
-	"mypy==1.19.0",
+	"ruff>=0.16.7",
+	"mypy>=2.3.1",
 ]
 dev = [
 	{ include-group = "build" },
@@ -79,9 +83,19 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"sconstruct" = ["F821"]
-# NVDA plugin modules import names that only exist inside the NVDA runtime.
-"addon/globalPlugins/structuredOCR/__init__.py" = ["F821"]
+"sconstruct" = [
+	"F821",
+	# The version stamp uses the build machine's local date on purpose.
+	"DTZ011",
+]
+# NVDA plugin boundary:
+# - F821: names that only exist inside the NVDA runtime.
+# - N999: the module name is the add-on identifier; NVDA requires the
+#   entry point to be __init__.py inside a package named after the add-on.
+# - BLE001: a GlobalPlugin must never raise into NVDA; every blind catch
+#   here logs and/or announces (each site is covered by a test).
+# - RUF012: __gestures is the NVDA-required class-body gesture mapping.
+"addon/globalPlugins/structuredOCR/__init__.py" = ["F821", "N999", "BLE001", "RUF012"]
 
 [tool.mypy]
 python_version = "3.13"

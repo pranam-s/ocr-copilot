@@ -175,7 +175,7 @@ def translate_to_brf(
 	if not table_chain:
 		msg = "empty braille table chain"
 		raise ValueError(msg)
-	import louisHelper  # noqa: PLC0415 (NVDA runtime only)
+	import louisHelper
 
 	last_error: Exception | None = None
 	for table in table_chain:
