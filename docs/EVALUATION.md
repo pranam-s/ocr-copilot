@@ -146,7 +146,9 @@ the gettext-free Windows build.
   gestures should be re-tried after NVDA restarts onto the deployed
   build.
 - **Packaging**: `uv run scons` artifact, bytecode excluded; the
-  rebuilt bundle has been extracted over the installed add-on.
+  0.1.1 bundle (rebuilt 2026-09-11 with the rebind and corrected docs)
+  has been extracted over the installed add-on and verified
+  byte-identical module-for-module.
 
 ## What this evaluation does not claim
 

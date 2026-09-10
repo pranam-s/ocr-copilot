@@ -45,6 +45,9 @@ latest)". That was false — the `==` pins made the command a no-op and
 all eight pins were in fact stale; see EVALUATION.md for the corrected
 record. The real upgrade (2026-09-11) moved all eight, including the
 pytest 9 and mypy 2 majors, with the suite green before and after.
+The rebuilt `structuredOCR-0.1.1.nvda-addon` has been extracted over
+the installed copy in `%APPDATA%\nvda\addons\structuredOCR` — it takes
+effect at the next NVDA restart.
 
 ## Adversarial-review pass (2026-09-11)
 
@@ -101,8 +104,11 @@ findings, no P0) was fixed in priority order:
   against `en-us-brf.dis`) and the fallback paths are unit-tested
   against a fake louisHelper; **real-hardware braille output has not
   been tested** (no braille display in the loop).
-- **Packaging**: `uv run scons` produces `structuredOCR-0.1.0.nvda-addon`
-  (bytecode excluded). Built and deployed over the installed copy.
+- **Packaging**: `uv run scons` produces `structuredOCR-0.1.1.nvda-addon`
+  (bytecode excluded). Built 2026-09-11 and extracted over the installed
+  copy in `%APPDATA%\nvda\addons\structuredOCR` — all four modules
+  verified byte-identical to the repo afterwards; takes effect at the
+  next NVDA restart.
 - **Live smoke test: PASS** (`spike/smoke_report.txt`): a temporary
   probe add-on invoked the real plugin in NVDA 2026.2; a full-screen
   OCR produced 502 words reconstructed into 52 blocks (10 tables, 1
