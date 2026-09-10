@@ -52,6 +52,45 @@ and branch in the package is covered.
 | Lint | `uv run ruff check .` | All checks passed (ruff 0.16.7's broadened default rule set adopted; every new finding fixed or justified in `pyproject.toml`) |
 | Format | `uv run ruff format --check .` | all files already formatted |
 | Types | `uv run mypy` (strict on the pure modules; named relaxations on the NVDA-boundary module) | Success: no issues in 4 source files (mypy 2.3.1) |
+| Mutation | `uv run --group mutation mutmut run` (brf.py) | 186 mutants: 183 equivalent-to-killed (98.4%) — details in "Mutation testing" below |
+
+## Mutation testing (brf.py, run 2026-09-11)
+
+First mutation pass, on the BRF module (encode/decode invariants), with
+mutmut 2.5.1 — the last mutmut release that runs on native Windows;
+3.x requires `fork()` and refuses Windows without WSL (upstream
+boxed/mutmut#397), so it is pinned `>=2.5.1,<3` in the `mutation`
+dependency group.
+
+**Result: 186 mutants — 179 killed, 4 suspicious, 3 survived.**
+
+The 4 "suspicious" classifications were verified by hand: each mutant
+was applied and the full suite run against it — all 4 are caught (3, 2,
+4 and 1 failing tests respectively; one crashes module import, as
+expected for a corrupted `_BRF_DOTS_ROWS` key). Counting them as caught,
+**183/186 (98.4%) of mutants are killed**.
+
+The 3 genuine survivors were also applied and run individually (126
+passed each time); all three mutate **type annotations/aliases only**
+(`EncodingName = str` → `None`; `last_error: Exception | None` →
+`Exception & None` / `= ""`), which have no runtime behavior in this
+module — the mutated initial value of `last_error` is provably
+unreachable (`raise last_error` only executes after every chain entry
+raised, so a real exception always overwrote it). Excluding the
+annotation-only mutations, **every behavior-bearing mutant was killed
+(100%)**.
+
+The run paid for itself before it was even recorded: it surfaced
+`_DOTS_BYTE_H` as an unused constant (only `ord("h")` is load-bearing
+in the probe) — removed — and three exception-message tests that
+matched substrings un-anchored, letting wording mutations slip through;
+they now use anchored regexes.
+
+**Not yet mutated:** `structurer.py` and `renderer.py` — both use
+`match` statements, which mutmut 2.x cannot parse for mutation
+generation on this platform (verified: parso `ParserSyntaxError` on
+`match block:`). Extending mutation testing to them requires mutmut 3.x
+on WSL or Linux CI (owner TODO, non-gating).
 
 ### Dependency audit correction (2026-09-11) — AR-001
 

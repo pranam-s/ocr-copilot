@@ -68,7 +68,11 @@ findings, no P0) was fixed in priority order:
    pytest-cov 7.1.0, hypothesis 6.168.0, coverage 7.16.0, ruff 0.16.7,
    mypy 2.3.1. Ruff's broadened default rule set surfaced 22 findings;
    all were fixed in code or explicitly justified as NVDA-boundary
-   relaxations.
+   relaxations. Mutation testing now runs on the BRF module (mutmut,
+   first score 98.4% equivalent-to-killed incl. hand-verified
+   suspicious mutants; EVALUATION.md); structurer/renderer await
+   mutmut 3.x on WSL/Linux CI because mutmut 2.x cannot parse `match`
+   on Windows (verified).
 
 ## What is done and verified
 
@@ -156,9 +160,10 @@ findings, no P0) was fixed in priority order:
 ## How to verify my claims
 
 ```
-uv run pytest --cov --cov-branch --cov-report=term-missing   # 124 pass, 99.7%
+uv run pytest --cov --cov-branch --cov-report=term-missing   # 126 pass, 99.7%
 uv run ruff check . && uv run mypy                            # clean
 uv run scons                                                  # builds artifact
+uv run --group mutation mutmut run                            # BRF mutation score
 ```
 NVDA smoke evidence: `spike/smoke_report.txt`; spike evidence:
 `spike/report.txt`. The add-on is installed — restart NVDA, press
