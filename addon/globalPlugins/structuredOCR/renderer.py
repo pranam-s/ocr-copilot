@@ -44,10 +44,13 @@ def _render_list(block: ListBlock) -> str:
 	items = block.items
 	if not items:
 		return f"<{tag}></{tag}>"
-	# Normalize indent levels: relative to the shallowest item, with jumps
+	# Normalize indent levels: relative to the first item, with jumps
 	# clamped to +1 so the HTML stays valid (a sublist must sit inside an
-	# <li> of its parent).
-	base = min(item.level for item in items)
+	# <li> of its parent). The first item anchors the baseline rather than
+	# the shallowest one: the recursion below must emit an <li> before it
+	# can nest, which requires levels[0] == 0 even when a later item
+	# outdents the first (OCR geometry is under no such obligation).
+	base = items[0].level
 	levels = [max(item.level - base, 0) for item in items]
 	for i in range(1, len(levels)):
 		levels[i] = min(levels[i], levels[i - 1] + 1)

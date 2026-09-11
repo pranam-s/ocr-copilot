@@ -179,6 +179,30 @@ def test_first_item_indent_sets_the_baseline():
 	assert page == "<ul><li>a</li><li>b</li></ul>"
 
 
+def test_outdented_later_item_does_not_leak_out_of_the_list():
+	# The first item is deeper than the second; the first item anchors the
+	# baseline, so both stay inside one list. Basing the tree on the
+	# shallowest item instead produced "<ul><li>a</li></ul></li>..." with a
+	# stray </li> and "b" outside the list.
+	doc = Document(
+		blocks=(
+			ListBlock(
+				items=(
+					ListItem(text="a", ordered=False, marker="-", level=1),
+					ListItem(text="b", ordered=False, marker="-", level=0),
+				),
+				ordered=False,
+			),
+		),
+		word_count=2,
+	)
+	page = render_html_fragment(doc)
+	assert page == "<ul><li>a</li><li>b</li></ul>"
+	assert page.startswith("<ul>")
+	assert page.endswith("</ul>")
+	assert page.count("<li>") == page.count("</li>")
+
+
 def test_text_is_escaped_in_all_blocks():
 	doc = Document(
 		blocks=(

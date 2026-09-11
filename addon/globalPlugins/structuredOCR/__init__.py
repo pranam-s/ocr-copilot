@@ -145,6 +145,16 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			log.error("structuredOCR: recognition error", exc_info=result)
 			ui.message(_("OCR failed."))
 			return
+		try:
+			self._present_result(region, result)
+		except Exception:
+			# This callback runs inside NVDA's main loop (contentRecog
+			# delivers through wx.CallAfter); an escaping exception aborts
+			# NVDA, so it is caught, logged and announced instead.
+			log.exception("structuredOCR: could not present the OCR result")
+			ui.message(_("Could not present the OCR result."))
+
+	def _present_result(self, region: str, result) -> None:
 		words = structurer.words_from_ocr_lines(result.data)
 		if not words:
 			ui.message(_("No text found."))

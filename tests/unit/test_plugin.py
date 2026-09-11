@@ -302,6 +302,25 @@ class TestFailurePaths:
 		plugin._ocr("window")
 		assert any("OCR failed to start" in m for m in fake_nvda.ui.messages)
 
+	def test_presentation_failure_is_announced_never_raised(self, fake_nvda, monkeypatch):
+		# The contentRecog callback runs inside NVDA's main loop; a raising
+		# callback aborts NVDA. Structuring must fail into a message instead.
+		import types
+
+		import structuredOCR.structurer as structurer_module
+
+		def boom(words, **kwargs):
+			raise RuntimeError("no structure")
+
+		monkeypatch.setattr(structurer_module, "build_document", boom)
+		plugin = fake_nvda.plugin
+		result = types.SimpleNamespace(data=load_fixture_lines("quarterly_report"))
+		plugin._on_ocr_result("window", result)  # must not raise
+		assert any("Could not present" in m for m in fake_nvda.ui.messages)
+		assert fake_nvda.log.records, "expected the failure to be logged"
+		assert fake_nvda.ui.browse_calls == []
+		assert plugin._last_document is None
+
 	def test_save_brf_write_failure_announced(self, fake_nvda, monkeypatch):
 		import structuredOCR.brf as brf_module
 		from conftest import FakeFileDialog
