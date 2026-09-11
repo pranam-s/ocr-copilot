@@ -2,6 +2,13 @@
 
 ## 0.1.1 (unreleased)
 
+- Fixed: a list whose first item was indented deeper than a later item
+  (OCR geometry) rendered as malformed browse-mode HTML — stray `</li>`
+  and items escaping the list. Nesting now baselines on the first item.
+- Hardened: an unexpected failure while presenting an OCR result
+  (structuring, rendering, automatic BRF copy) is now logged and
+  announced; previously it could escape the contentRecog callback into
+  NVDA's main loop.
 - Changed: default gestures moved to the NVDA+Shift+Control layer —
   NVDA+Shift+Control+R (OCR screen), +W (OCR window), +O (OCR configured
   region), +B (BRF to clipboard), +S (BRF to file). The 0.1.0 defaults

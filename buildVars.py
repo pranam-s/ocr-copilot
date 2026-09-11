@@ -30,7 +30,6 @@ addon_info = AddonInfo(
 		"made in Input Gestures are kept."
 	),
 	addon_author="Pranam Bhat",
-	# TODO(owner): confirm the canonical repository URL before store submission.
 	addon_url="https://github.com/pranam-b/ocr-copilot",
 	addon_sourceURL="https://github.com/pranam-b/ocr-copilot",
 	addon_docFileName="readme.html",

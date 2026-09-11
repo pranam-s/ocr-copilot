@@ -9,9 +9,11 @@ document.
 
 - **Python only via uv.** Never install system-wide Python. Everything
   runs through `uv run` from the project `.venv` (created by `uv sync`).
-- Toolchain: scons 4.10 + Markdown (build), pytest + pytest-cov +
-  hypothesis + coverage (test), ruff + mypy (lint/types). Pinned in
-  `pyproject.toml` dependency groups; bump deliberately.
+- Toolchain: scons + Markdown (build), pytest + pytest-cov +
+  hypothesis + coverage (test), ruff + mypy (lint/types). Declared as
+  `>=` ranges in `pyproject.toml` dependency groups with the tested
+  resolution in `uv.lock` (regenerate with `uv lock --upgrade`); bump
+  deliberately.
 
 ## Commands
 

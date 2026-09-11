@@ -63,8 +63,11 @@ github.com/nvaccess/addonwiki, NVDA source (nvaccess/nvda)
   (`louisHelper` in `brf.py`) so importing the module outside NVDA never
   crashes.
 - Version-gate new NVDA APIs: `ui.browseableMessage(..., isHtml=True)`
-  requires NVDA 2026.1 (#4908); `manifest.ini` `minimumNVDAVersion`
-  must match.
+  needs NVDA 2016.2 (#4908) for the HTML dialog, 2024.2 (#17018) for the
+  copy/close buttons used here; nh3 sanitization of `isHtml=True` is
+  NVDA default since 2025.1. The `manifest.ini` `minimumNVDAVersion`
+  records the family the add-on was developed and spike-validated
+  against (2026.1).
 - HTML shown to users goes through `ui.browseableMessage` with the
   renderer's own escaping first; NVDA's nh3 sanitize is
   defense-in-depth, never relied on for correctness (ADR-0001).

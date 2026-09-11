@@ -52,7 +52,7 @@ export (BRF), behind one gesture.
 - v0.1 functional: all five gestures work; result navigable in browse
   mode; BRF to clipboard/file. **Met** (live smoke test, 2026-09-09).
 - Quality bar: ≥90% line AND branch coverage on core packages. **Met**
-  (98.2% branch total; see STATUS.md for the exact numbers).
+  (99.8% branch, 0 missed lines; see EVALUATION.md for the exact numbers).
 - Adoption signals (post-release, out of scope tonight): 2–3 blind
   testers confirm the result UX before any public posting; store
   listing submitted via addon-datastore issue form.
@@ -72,8 +72,11 @@ export (BRF), behind one gesture.
 
 - Heuristic misfires on messy scans → degradation is graceful (paragraph
   fallback + QA warnings), never data loss.
-- NVDA API churn on browseableMessage/HTML dialog (new surface in
-  2026.1) → pinned minimum version, tested on 2026.2.
+- NVDA API churn on browseableMessage/HTML dialog (the API surface is
+  old and stable — HTML browseableMessage since 2016.2, copy/close
+  buttons since 2024.2, nh3-by-default since 2025.1 — but NVDA-side
+  behavior changes are outside this add-on's control) → pinned minimum
+  version, tested on 2026.2.
 - Default gestures shadowing core NVDA commands (0.1.0 shipped
   NVDA+Shift+R/W/O/B over "Set row headers", "Toggle the magnifier",
   laptop "Report current object", "Report battery status"; this plan's

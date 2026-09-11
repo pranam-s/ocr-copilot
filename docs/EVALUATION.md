@@ -1,8 +1,10 @@
 # Evaluation — structuredOCR
 
-Measured: 2026-09-09 ~01:45 IST (initial) and 2026-09-11 ~03:50 IST
-(adversarial-review fixes, dependency upgrade), on the owner's Windows
-11 VM (uv-managed CPython 3.13.15, pytest 9.1.1, hypothesis 6.168.0).
+Measured: 2026-09-09 ~01:45 IST (initial), 2026-09-11 ~03:50 IST
+(adversarial-review fixes, dependency upgrade), and 2026-09-12 ~02:00
+IST (publication finalization: two hostile-review fixes, dependency
+freshness re-check, build/deploy match), on the owner's Windows 11 VM
+(uv-managed CPython 3.13.15, pytest 9.1.1, hypothesis 6.168.0).
 Every number below is from an actual run of this repo; `docs/STATUS.md`
 is the session ledger, this file records how the project is evaluated
 and what the runs say.
@@ -14,7 +16,7 @@ and what the runs say.
 imports and the NVDA-glue module is exercised through fake NVDA modules
 (`tests/conftest.py`).
 
-**Result: 133 tests, all passing in ~9 s** (the hypothesis property
+**Result: 135 tests, all passing in ~7 s** (the hypothesis property
 runs dominate; unit tests alone stay ~1 s).
 
 | File | Tests | What is actually asserted |
@@ -24,13 +26,13 @@ runs dominate; unit tests alone stay ~1 s).
   geometry, junk keys) never raise and every output token is an input
   token, and the whole pipeline (build → linearize → summarize →
   render) stays exception-free on the same garbage |
-| `tests/unit/test_plugin.py` | 28 | NVDA glue against fakes: gesture scripts, region resolution (`auto`/`screen`/`window`), OCR orchestration, browseableMessage call shape (fragment + title), QA-summary announcement, BRF clipboard/file export incl. clipboard-refusal and write-failure announcements, settings spec + config plumbing, and the AR-003 regression: no default gesture may sit on a documented core NVDA chord (pinned against `tests/unit/nvda_core_chords.py`, extracted from the installed NVDA 2026.2 docs) |
+| `tests/unit/test_plugin.py` | 30 | NVDA glue against fakes: gesture scripts, region resolution (`auto`/`screen`/`window`), OCR orchestration, browseableMessage call shape (fragment + title), QA-summary announcement, BRF clipboard/file export incl. clipboard-refusal and write-failure announcements, settings spec + config plumbing, the AR-003 regression: no default gesture may sit on a documented core NVDA chord (pinned against `tests/unit/nvda_core_chords.py`, extracted from the installed NVDA 2026.2 docs), and the finalization-round regression: a structuring failure inside the contentRecog callback is announced and logged, never raised into NVDA |
 | `tests/unit/test_brf.py` | 27 | Cell-encoding probe (`brf_ascii` vs `dots_byte`, conservative default), the `en-us-brf.dis` dots table (complete 64-cell map; row-for-row identity with the installed `.dis` when NVDA is present, else skipped), table fallback chain (`brfTable` → `en-ueb-g1.ctb` → `en-us-g1.ctb`), golden BRF from the spike-measured liblouis cell sequence, failure announcement paths (anchored message contracts) — against a
   fake `louisHelper`; AR-013 decode properties: `dots_byte` decode of
   every six-dot cell equals the `.dis`-table lookup, any dots-7/8 cell
   raises, `brf_ascii` decode is `chr` for every byte 0–255, and the
   probe classifies `brf_ascii` only for "h" |
-| `tests/unit/test_renderer.py` | 18 | Document → HTML fragment (no wrapper tags — ADR-0005): h1–h4 levels clamped, semantic lists **including nested sublists and level-jump clamping**, `th scope="col"` tables, tables followed by more blocks, escaping of recognized text (also property-tested); golden fixture JSON → exact HTML |
+| `tests/unit/test_renderer.py` | 19 | Document → HTML fragment (no wrapper tags — ADR-0005): h1–h4 levels clamped, semantic lists **including nested sublists, level-jump clamping and the finalization regression (an outdented first item must not leak items out of the list)**, `th scope="col"` tables, tables followed by more blocks, escaping of recognized text (also property-tested); golden fixture JSON → exact HTML |
 
 ## Coverage
 
@@ -39,14 +41,14 @@ CI gates the same command at `--cov-fail-under=90`).
 
 | Module | Stmts | Miss | Branch | BrPart | Cover | Missing |
 |---|---|---|---|---|---|---|
-| `__init__.py` (plugin glue) | 133 | 0 | 26 | 0 | **100.0%** | |
+| `__init__.py` (plugin glue) | 139 | 0 | 26 | 0 | **100.0%** | |
 | `brf.py` | 57 | 0 | 18 | 0 | **100.0%** | |
-| `renderer.py` | 58 | 0 | 28 | 1 | 98.8% | 97->88 |
+| `renderer.py` | 58 | 0 | 28 | 1 | 98.8% | 100->91 |
 | `structurer.py` | 366 | 0 | 110 | 1 | 99.8% | 654->642 |
-| **Total** | 614 | **0** | 182 | **2** | **99.7%** | |
+| **Total** | 620 | **0** | 182 | **2** | **99.8%** | |
 
 Residue, stated rather than hidden — exactly two partial branches, both
-the same compiler artifact: `renderer.py` 97→88 and `structurer.py`
+the same compiler artifact: `renderer.py` 100→91 and `structurer.py`
 654→642 are the fall-through of the *last* `case` arm of a `match` over
 an exhaustive block union. A block that is neither `Table` (after the
 earlier arms failed) nor anything else cannot exist in the union, so
@@ -54,7 +56,7 @@ the arc is unreachable by construction; adding a dead `case _:` arm to
 green the number would be worse than reporting it. Every reachable line
 and branch in the package is covered.
 
-## Static gates (run 2026-09-11 after the dependency upgrade)
+## Static gates (re-run 2026-09-12 after the finalization fixes)
 
 | Gate | Command | Result |
 |---|---|---|
@@ -62,6 +64,8 @@ and branch in the package is covered.
 | Format | `uv run ruff format --check .` | all files already formatted |
 | Types | `uv run mypy` (strict on the pure modules; named relaxations on the NVDA-boundary module) | Success: no issues in 4 source files (mypy 2.3.1) |
 | Mutation | `uv run --group mutation mutmut run` (brf.py) | 186 mutants: 183 equivalent-to-killed (98.4%) — details in "Mutation testing" below |
+| Dependency freshness | `uv lock --upgrade` (2026-09-12) | moved nothing: all 28 locked packages already at live-PyPI latest (scons 4.11.1, Markdown 3.10.3, pytest 9.1.1, pytest-cov 7.1.0, hypothesis 6.168.0, coverage 7.16.0, ruff 0.16.7, mypy 2.3.1; mutmut pinned `<3` for native Windows, latest such release 2.5.1) |
+| Build/deploy match | `uv run scons` + zip compare (2026-09-12) | artifact modules byte-identical to repo; extracted over the installed NVDA copy |
 
 ## Mutation testing (brf.py, run 2026-09-11)
 

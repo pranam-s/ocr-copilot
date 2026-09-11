@@ -1,12 +1,39 @@
 # STATUS — honest state of the project
 
-Latest entry: **2026-09-11 ~03:50 IST** (adversarial-review fix pass,
-see "Adversarial-review pass" below). Earlier ledger: 2026-09-09 ~01:45
-IST (overnight build started 2026-09-08 ~22:00 IST;
-production-readiness pass 01:00–01:45). Verdict up front: **the add-on
-works end-to-end** — built, verified in a live NVDA 2026.2 session,
-tested, documented, and audited. It is a v0.1 with documented heuristic
-limits, not a finished product.
+Latest entry: **2026-09-12 ~02:00 IST** (publication-finalization pass,
+see "Finalization pass" below). Earlier: 2026-09-11 ~03:50 IST
+(adversarial-review fix pass). Verdict up front: **the add-on works
+end-to-end** — built, verified in a live NVDA 2026.2 session, tested,
+documented, and audited. It is a v0.1 with documented heuristic limits,
+not a finished product.
+
+## Finalization pass (2026-09-12)
+
+A publication-readiness pass (hostile code re-read, live-PyPI dependency
+check, docs claim verification, build/deploy match) found and fixed two
+real defects:
+
+1. **Renderer: an outdented first list item corrupted the HTML tree.**
+   List nesting was baselined on the *shallowest* item, so when the first
+   item was indented deeper than a later one, the recursion emitted a
+   sublist with no parent `<li>` — stray `</li>`s and later items
+   rendered *outside* the list (reproduced before the fix). Nesting now
+   baselines on the first item; regression test added.
+2. **Plugin: exceptions could escape the OCR result callback.**
+   `_on_ocr_result` runs inside NVDA's main loop (contentRecog delivers
+   via `wx.CallAfter`); a structuring/rendering/auto-copy failure would
+   have propagated into NVDA and could abort it. The presentation body is
+   now wrapped, logged and announced; failure-path test added.
+
+Also verified this pass: all eight dev dependencies match live PyPI
+latest (`uv lock --upgrade` moves nothing across all 28 locked packages);
+`uv run scons` rebuilds `structuredOCR-0.1.1.nvda-addon` with all four
+modules byte-identical to the repo; the artifact was extracted over the
+installed copy in `%APPDATA%\nvda\addons\structuredOCR` (takes effect at
+the next NVDA restart); plugin-import smoke passes (all five scripts and
+gestures resolve, config spec registers). **Now 135 tests, 99.8% branch
+coverage, 0 missed lines** (the two match-statement partial branches
+remain the only residue). Docs were reconciled to these numbers.
 
 ## Production-readiness pass (2026-09-09)
 
@@ -105,8 +132,8 @@ findings, no P0) was fixed in priority order:
   break configobj parsing.
 - **Structure engine** (`structurer.py`): noise filter → line clustering →
   body-height-relative heading/paragraph/list/table heuristics →
-  Document + linearized reading order + QA summary. **133 tests pass**
-  (unit + golden fixtures + hypothesis property tests); **99.7% branch
+  Document + linearized reading order + QA summary. **135 tests pass**
+  (unit + golden fixtures + hypothesis property tests); **99.8% branch
   coverage, 0 missed lines** — the only residue is two
   match-statement exhaustiveness artifacts (the fall-through of the
   last `case` arm of an exhaustive union; unreachable by construction,
@@ -123,10 +150,11 @@ findings, no P0) was fixed in priority order:
   against a fake louisHelper; **real-hardware braille output has not
   been tested** (no braille display in the loop).
 - **Packaging**: `uv run scons` produces `structuredOCR-0.1.1.nvda-addon`
-  (bytecode excluded). Built 2026-09-11 and extracted over the installed
-  copy in `%APPDATA%\nvda\addons\structuredOCR` — all four modules
-  verified byte-identical to the repo afterwards; takes effect at the
-  next NVDA restart.
+  (bytecode excluded). Rebuilt 2026-09-12 with the finalization fixes and
+  extracted over the installed copy in
+  `%APPDATA%\nvda\addons\structuredOCR` — all four modules verified
+  byte-identical to the repo afterwards; takes effect at the next NVDA
+  restart. The build is reproducible from a clean tree.
 - **Live smoke test: PASS** (`spike/smoke_report.txt`): a temporary
   probe add-on invoked the real plugin in NVDA 2026.2; a full-screen
   OCR produced 502 words reconstructed into 52 blocks (10 tables, 1
@@ -166,25 +194,24 @@ findings, no P0) was fixed in priority order:
    smoke-tested programmatically; nobody has pressed NVDA+Shift+Control+R as a user and judged the reading experience. Restart NVDA to pick up the
    audited build, then have 2–3 testers do exactly that before any
    public announcement.
-2. **`addon_url` is a placeholder** (`https://github.com/pranam-b/ocr-copilot`)
-   — confirm the real repository URL in `buildVars.py` before store
-   submission.
-3. **Store submission not started** — add-on-datastore issue form,
-   first-publisher approval can take up to 2 weeks. Run it when the URL
-   is fixed and testers have signed off; also check the store validator
-   accepts `updateChannel = None` in the generated `manifest.ini` (or
-   set a real channel).
-4. **BRF on real braille hardware** unverified for both cell
+2. **Store submission not started** — add-on-datastore issue form,
+   first-publisher approval can take up to 2 weeks. The repository URL
+   (`https://github.com/pranam-b/ocr-copilot`) is consistent across
+   `pyproject.toml`, `buildVars.py` and the generated manifest; run the
+   store process when testers have signed off; also check the store
+   validator accepts `updateChannel = None` in the generated
+   `manifest.ini` (or set a real channel).
+3. **BRF on real braille hardware** unverified for both cell
    conventions (see above).
-5. Property-test corpus is synthetic + one real capture's geometry; a
+4. Property-test corpus is synthetic + one real capture's geometry; a
    larger corpus of real scans would harden the heuristics (v1.1 work).
-6. CI has never run on a remote (nothing pushed yet); first push will
+5. CI has never run on a remote (nothing pushed yet); first push will
    exercise it.
 
 ## How to verify my claims
 
 ```
-uv run pytest --cov --cov-branch --cov-report=term-missing   # 126 pass, 99.7%
+uv run pytest --cov --cov-branch --cov-report=term-missing   # 135 pass, 99.8%
 uv run ruff check . && uv run mypy                            # clean
 uv run scons                                                  # builds artifact
 uv run --group mutation mutmut run                            # BRF mutation score

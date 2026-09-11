@@ -145,7 +145,7 @@ hyphen regex. CI: nightly job, non-gating.
 
 ## Appendix — commands run
 
-- `bash /c/Users/Admin/Documents/Test/tools/preflight-heavy.sh 1500` (OK)
+- `bash <workspace>/tools/preflight-heavy.sh 1500` (OK)
 - `uv run pytest --cov --cov-branch --cov-report=term-missing -q`
 - `uv run ruff check . && uv run ruff format --check . && uv run mypy`
 - targeted `uv run python` probes (NaN adapter/pipeline behavior)

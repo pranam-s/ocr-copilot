@@ -10,7 +10,8 @@ import traceback
 import globalPluginHandler
 import wx
 
-REPORT = r"C:\Users\Admin\Documents\Test\ocr-copilot\spike\report.txt"
+# Repo-relative at spike time: <repo checkout>\spike\report.txt.
+REPORT = os.path.join(os.path.dirname(__file__), "..", "..", "..", "spike", "report.txt")
 
 SAMPLE_HTML = (
 	"<h1>Quarterly Report</h1>"
