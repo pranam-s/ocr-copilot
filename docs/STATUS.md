@@ -154,7 +154,9 @@ findings, no P0) was fixed in priority order:
   extracted over the installed copy in
   `%APPDATA%\nvda\addons\structuredOCR` — all four modules verified
   byte-identical to the repo afterwards; takes effect at the next NVDA
-  restart. The build is reproducible from a clean tree.
+  restart. Repeated builds produce module-identical artifacts (the zip
+  container itself carries build timestamps, so only module-level
+  reproducibility is claimed).
 - **Live smoke test: PASS** (`spike/smoke_report.txt`): a temporary
   probe add-on invoked the real plugin in NVDA 2026.2; a full-screen
   OCR produced 502 words reconstructed into 52 blocks (10 tables, 1

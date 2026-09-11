@@ -155,6 +155,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			ui.message(_("Could not present the OCR result."))
 
 	def _present_result(self, region: str, result) -> None:
+		"""Structure, render and announce one successful OCR result."""
 		words = structurer.words_from_ocr_lines(result.data)
 		if not words:
 			ui.message(_("No text found."))
