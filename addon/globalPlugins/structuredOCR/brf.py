@@ -163,12 +163,17 @@ def translate_to_brf(
 	text: str,
 	*,
 	table_chain: tuple[str, ...] = DEFAULT_TABLE_CHAIN,
+	on_table_skip: Callable[[str, Exception], None] | None = None,
 ) -> tuple[str, str]:
 	"""Translate text to BRF using NVDA's bundled liblouis.
 
 	Returns ``(brf_text, table_name)``. Raises the last underlying exception
 	when no table in the chain can translate; callers present a graceful
 	fallback (see the plugin code).
+
+	``on_table_skip`` is called with ``(table_name, exception)`` for every
+	table that fails, so callers can log per-table skips; it is a callback
+	precisely so this pure module never imports NVDA logging.
 
 	Only callable inside the NVDA runtime (imports ``louisHelper`` lazily).
 	"""
@@ -184,6 +189,8 @@ def translate_to_brf(
 			probe_cells = louisHelper.translate([table], _PROBE_WORD)[0]
 		except Exception as exc:  # noqa: BLE001 (walking the chain is the point)
 			last_error = exc
+			if on_table_skip is not None:
+				on_table_skip(table, exc)
 			continue
 		encoding = detect_cell_encoding(probe_cells)
 		return cells_to_brf(cells, encoding), table
@@ -195,12 +202,14 @@ def document_to_brf(
 	document: Document,
 	*,
 	table_chain: tuple[str, ...] = DEFAULT_TABLE_CHAIN,
+	on_table_skip: Callable[[str, Exception], None] | None = None,
 	translate: Callable[[str], tuple[str, str]] | None = None,
 ) -> tuple[str, str]:
 	"""Convert a Document to BRF text via its linearized reading order.
 
 	``translate`` is injectable for tests; by default the NVDA-runtime
-	:meth:`translate_to_brf` is used with ``table_chain``.
+	:meth:`translate_to_brf` is used with ``table_chain`` and
+	``on_table_skip`` (see :meth:`translate_to_brf` for the callback contract).
 
 	Returns ``(brf_text, table_name)``; empty text yields ``("", "")``.
 	"""
@@ -208,6 +217,10 @@ def document_to_brf(
 	if not text.strip():
 		return "", ""
 	translator: Callable[[str], tuple[str, str]] = translate or (
-		lambda t: translate_to_brf(t, table_chain=table_chain)
+		lambda t: translate_to_brf(
+			t,
+			table_chain=table_chain,
+			on_table_skip=on_table_skip,
+		)
 	)
 	return translator(text)

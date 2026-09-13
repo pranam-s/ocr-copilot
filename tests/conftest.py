@@ -169,6 +169,16 @@ class FakeAddonHandler(types.ModuleType):
 		self.init_translation_calls += 1
 
 
+class FakeBrailleTablesModule(types.ModuleType):
+	"""brailleTables stand-in with a controllable installed-table set."""
+
+	DEFAULT_TABLES: ClassVar[list[str]] = ["en-ueb-g1.ctb", "en-us-g1.ctb"]
+	table_names: ClassVar[list[str]] = list(DEFAULT_TABLES)
+
+	def listTables(self):
+		return [types.SimpleNamespace(fileName=name) for name in type(self).table_names]
+
+
 class FakeFileDialog:
 	"""wx.FileDialog stand-in whose outcome the test controls."""
 
@@ -263,12 +273,14 @@ def _build_and_install_fakes() -> None:
 	conf = FakeConfigConf()
 	log = FakeLog()
 	addon_handler = FakeAddonHandler()
+	braille_tables = FakeBrailleTablesModule("brailleTables")
 	fakes = {
 		"globalPluginHandler": _module(
 			"globalPluginHandler",
 			GlobalPlugin=type("GlobalPlugin", (), {"__init__": lambda self, *a, **kw: None}),
 		),
 		"addonHandler": addon_handler,
+		"brailleTables": braille_tables,
 		"logHandler": _module("logHandler", log=log),
 		"ui": ui,
 		"api": api,
@@ -292,6 +304,7 @@ def fake_nvda():
 	FAKES["ui"].reset()
 	FAKES["api"].reset()
 	FAKES["logHandler"].log.reset()
+	FAKES["brailleTables"].table_names = list(FakeBrailleTablesModule.DEFAULT_TABLES)
 	FAKES["config"].conf.values = {
 		"regionMode": "auto",
 		"autoCopyBrf": False,

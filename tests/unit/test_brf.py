@@ -127,6 +127,44 @@ def test_translate_to_brf_falls_back_to_next_table(monkeypatch):
 	assert table == "en-us-g1.ctb"
 
 
+def test_translate_to_brf_reports_skip_then_falls_through(monkeypatch):
+	fake = FakeLouisHelper(fail_tables=("en-ueb-g1.ctb",))
+	monkeypatch.setitem(__import__("sys").modules, "louisHelper", fake)
+	skipped: list[tuple[str, Exception]] = []
+	_text, table = brf.translate_to_brf("h", on_table_skip=lambda t, e: skipped.append((t, e)))
+	assert table == "en-us-g1.ctb"
+	assert [(t, str(e)) for t, e in skipped] == [
+		("en-ueb-g1.ctb", "table en-ueb-g1.ctb unavailable"),
+	]
+
+
+def test_translate_to_brf_reports_every_table_before_chain_exhaustion(monkeypatch):
+	chain = ("en-ueb-g1.ctb", "en-us-g1.ctb", "custom.ctb")
+	fake = FakeLouisHelper(fail_tables=chain)
+	monkeypatch.setitem(__import__("sys").modules, "louisHelper", fake)
+	skipped: list[tuple[str, Exception]] = []
+	with pytest.raises(RuntimeError, match="custom.ctb"):
+		brf.translate_to_brf("h", table_chain=chain, on_table_skip=lambda t, e: skipped.append((t, e)))
+	assert [t for t, _e in skipped] == list(chain)
+	assert all(isinstance(e, RuntimeError) for _t, e in skipped)
+
+
+def test_document_to_brf_reports_skips_through_default_translator(monkeypatch):
+	# The default translator lambda must forward the callback to
+	# translate_to_brf, so skips surface even without an injected translator.
+	fake = FakeLouisHelper(fail_tables=("custom.ctb",))
+	monkeypatch.setitem(__import__("sys").modules, "louisHelper", fake)
+	skipped: list[tuple[str, Exception]] = []
+	doc = Document(blocks=(Paragraph("Hello"),), word_count=1)
+	text, table = brf.document_to_brf(
+		doc,
+		table_chain=("custom.ctb", "en-ueb-g1.ctb"),
+		on_table_skip=lambda t, e: skipped.append((t, e)),
+	)
+	assert (text, table) == ("Hello", "en-ueb-g1.ctb")
+	assert [t for t, _e in skipped] == ["custom.ctb"]
+
+
 def test_translate_to_brf_raises_after_chain_exhausted(monkeypatch):
 	fake = FakeLouisHelper(fail_tables=("en-ueb-g1.ctb", "en-us-g1.ctb", "custom.ctb"))
 	monkeypatch.setitem(__import__("sys").modules, "louisHelper", fake)

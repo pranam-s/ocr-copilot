@@ -132,6 +132,7 @@ exclude = ["site_scons", "spike"]
 module = [
 	"globalPluginHandler",
 	"addonHandler",
+	"brailleTables",
 	"gui",
 	"wx",
 	"logHandler",

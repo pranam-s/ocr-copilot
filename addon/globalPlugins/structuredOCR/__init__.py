@@ -53,6 +53,8 @@ CONFIG_SPEC = {
 }
 
 _BRF_CHAIN_SUFFIX = brf.DEFAULT_TABLE_CHAIN
+#: Table used when the configured one is not installed (first of the chain).
+DEFAULT_BRF_TABLE = brf.DEFAULT_TABLE_CHAIN[0]
 _TITLE = "Structured OCR result"
 
 
@@ -61,6 +63,32 @@ def _register_config() -> None:
 		config.conf.spec.update(CONFIG_SPEC)
 	except Exception:
 		log.exception("Could not register structuredOCR config spec")
+
+
+def _validate_brf_table() -> None:
+	"""Warn and fall back when the configured brfTable is not installed.
+
+	Runs once at plugin load, mirroring NVDA's own treatment of a bad
+	config value (log + safe default), so an invalid table can never
+	silently ride the fallback chain at export time.
+	"""
+	try:
+		import brailleTables
+
+		installed = {table.fileName for table in brailleTables.listTables()}
+	except Exception:
+		log.warning(
+			"structuredOCR: could not enumerate braille tables; brfTable left unvalidated",
+		)
+		return
+	configured = str(config.conf["structuredOCR"]["brfTable"])
+	if configured in installed:
+		return
+	log.warning(
+		f"structuredOCR: brfTable {configured!r} is not an installed braille table; "
+		f"using {DEFAULT_BRF_TABLE!r} instead",
+	)
+	config.conf["structuredOCR"]["brfTable"] = DEFAULT_BRF_TABLE
 
 
 def _qa_message(summary: structurer.QaSummary) -> str:
@@ -81,6 +109,13 @@ def _table_chain_for_config() -> tuple[str, ...]:
 	return tuple(chain)
 
 
+def _log_brf_table_skip(table: str, exc: Exception) -> None:
+	"""Log why one table of the BRF chain was skipped."""
+	log.warning(
+		f"structuredOCR: braille table {table!r} failed ({exc}); trying the next in the chain",
+	)
+
+
 class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 	"""Adds structured-OCR gestures to NVDA."""
 
@@ -89,6 +124,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 	def __init__(self, *args, **kwargs):
 		super().__init__(*args, **kwargs)
 		_register_config()
+		_validate_brf_table()
 		self._last_document: structurer.Document | None = None
 
 	# ------------------------------------------------------------------
@@ -190,6 +226,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			brf_text, table = brf.document_to_brf(
 				document,
 				table_chain=_table_chain_for_config(),
+				on_table_skip=_log_brf_table_skip,
 			)
 		except Exception:
 			log.exception("structuredOCR: braille translation failed")

@@ -22,6 +22,72 @@ class TestConfig:
 		assert fake_nvda.addon_handler.init_translation_calls >= 1
 
 
+class TestBrfTableConfig:
+	"""Inventory P1 #22: brfTable is validated at config load, never at export."""
+
+	def test_valid_default_table_is_kept_silently(self, fake_nvda):
+		# The fixture constructs GlobalPlugin (which validates) with the
+		# default table installed: nothing logged, value untouched.
+		assert fake_nvda.config.conf.values["brfTable"] == "en-ueb-g1.ctb"
+		assert fake_nvda.log.records == []
+
+	def test_valid_nondefault_installed_table_is_kept(self, fake_nvda):
+		import structuredOCR as mod
+
+		fake_nvda.config.conf.values["brfTable"] = "en-us-g1.ctb"
+		mod._validate_brf_table()
+		assert fake_nvda.config.conf.values["brfTable"] == "en-us-g1.ctb"
+		assert fake_nvda.log.records == []
+
+	def test_invalid_table_warns_and_falls_back(self, fake_nvda):
+		import structuredOCR as mod
+
+		fake_nvda.config.conf.values["brfTable"] = "bogus.ctb"
+		mod._validate_brf_table()
+		assert fake_nvda.config.conf.values["brfTable"] == "en-ueb-g1.ctb"
+		assert any(
+			"bogus.ctb" in str(args) and "not an installed braille table" in str(args)
+			for args, _kwargs in fake_nvda.log.records
+		)
+
+	def test_empty_table_warns_and_falls_back(self, fake_nvda):
+		import structuredOCR as mod
+
+		fake_nvda.config.conf.values["brfTable"] = ""
+		mod._validate_brf_table()
+		assert fake_nvda.config.conf.values["brfTable"] == "en-ueb-g1.ctb"
+
+	def test_table_only_differing_in_case_is_rejected(self, fake_nvda):
+		# Table names are file names; the installed set matches exactly.
+		import structuredOCR as mod
+
+		fake_nvda.config.conf.values["brfTable"] = "EN-UEB-G1.CTB"
+		mod._validate_brf_table()
+		assert fake_nvda.config.conf.values["brfTable"] == "en-ueb-g1.ctb"
+
+	def test_uninstalled_table_reset_at_plugin_construction(self, fake_nvda):
+		import structuredOCR as mod
+
+		fake_nvda.config.conf.values["brfTable"] = "bogus.ctb"
+		mod.GlobalPlugin()
+		assert fake_nvda.config.conf.values["brfTable"] == "en-ueb-g1.ctb"
+
+	def test_enumeration_failure_keeps_value_and_warns(self, fake_nvda, monkeypatch):
+		# If the installed set cannot be enumerated, validation degrades to
+		# a warning; the export-time chain fallback still protects the user.
+		import brailleTables
+		import structuredOCR as mod
+
+		def boom():
+			raise RuntimeError("no table inventory")
+
+		fake_nvda.config.conf.values["brfTable"] = "bogus.ctb"
+		monkeypatch.setattr(brailleTables, "listTables", boom)
+		mod._validate_brf_table()  # must not raise
+		assert fake_nvda.config.conf.values["brfTable"] == "bogus.ctb"
+		assert any("could not enumerate" in str(args) for args, _kwargs in fake_nvda.log.records)
+
+
 class TestGestures:
 	def test_gesture_map_present(self, fake_nvda):
 		# Class-body "__gestures" is name-mangled; NVDA reads the mangled
@@ -138,7 +204,7 @@ class TestBrfExport:
 		monkeypatch.setattr(
 			brf_module,
 			"translate_to_brf",
-			lambda text, table_chain: (text.upper(), table_chain[0]),
+			lambda text, table_chain, on_table_skip=None: (text.upper(), table_chain[0]),
 		)
 		plugin = fake_nvda.plugin
 		FakeUwpOcr.result_data = load_fixture_lines("quarterly_report")
@@ -151,7 +217,7 @@ class TestBrfExport:
 	def test_copy_brf_failure_is_graceful(self, fake_nvda, monkeypatch):
 		import structuredOCR.brf as brf_module
 
-		def boom(text, table_chain):
+		def boom(text, table_chain, on_table_skip=None):
 			raise RuntimeError("liblouis missing")
 
 		monkeypatch.setattr(brf_module, "translate_to_brf", boom)
@@ -161,13 +227,33 @@ class TestBrfExport:
 		plugin.script_copyBrf(None)
 		assert any("Braille translation failed" in m for m in fake_nvda.ui.messages)
 
+	def test_export_logs_each_skipped_table(self, fake_nvda, monkeypatch):
+		# Inventory P1 #22: per-table skips are logged with which table and why.
+		import structuredOCR.brf as brf_module
+
+		def skip_then_succeed(text, table_chain, on_table_skip=None):
+			if on_table_skip is not None:
+				on_table_skip(table_chain[0], RuntimeError("table file missing"))
+			return text.upper(), table_chain[-1]
+
+		monkeypatch.setattr(brf_module, "translate_to_brf", skip_then_succeed)
+		plugin = fake_nvda.plugin
+		FakeUwpOcr.result_data = load_fixture_lines("quarterly_report")
+		plugin._ocr("window")
+		plugin.script_copyBrf(None)
+		assert len(fake_nvda.api.copied) == 1  # export still succeeded
+		assert any(
+			"en-ueb-g1.ctb" in str(args) and "table file missing" in str(args)
+			for args, _kwargs in fake_nvda.log.records
+		)
+
 	def test_copy_brf_clipboard_locked_is_announced(self, fake_nvda, monkeypatch):
 		import structuredOCR.brf as brf_module
 
 		monkeypatch.setattr(
 			brf_module,
 			"translate_to_brf",
-			lambda text, table_chain: (text, table_chain[0]),
+			lambda text, table_chain, on_table_skip=None: (text, table_chain[0]),
 		)
 		fake_nvda.api.copy_result = False  # clipboard busy
 		plugin = fake_nvda.plugin
@@ -183,7 +269,7 @@ class TestBrfExport:
 		monkeypatch.setattr(
 			brf_module,
 			"translate_to_brf",
-			lambda text, table_chain: (text, table_chain[0]),
+			lambda text, table_chain, on_table_skip=None: (text, table_chain[0]),
 		)
 		fake_nvda.config.conf.values["autoCopyBrf"] = True
 		plugin = fake_nvda.plugin
@@ -198,7 +284,7 @@ class TestBrfExport:
 		monkeypatch.setattr(
 			brf_module,
 			"translate_to_brf",
-			lambda text, table_chain: (text, table_chain[0]),
+			lambda text, table_chain, on_table_skip=None: (text, table_chain[0]),
 		)
 		target = tmp_path / "out.brf"
 		plugin = fake_nvda.plugin
@@ -224,7 +310,7 @@ class TestBrfExport:
 		monkeypatch.setattr(
 			brf_module,
 			"translate_to_brf",
-			lambda text, table_chain: (text, table_chain[0]),
+			lambda text, table_chain, on_table_skip=None: (text, table_chain[0]),
 		)
 		plugin = fake_nvda.plugin
 		FakeUwpOcr.result_data = load_fixture_lines("quarterly_report")
@@ -328,7 +414,7 @@ class TestFailurePaths:
 		monkeypatch.setattr(
 			brf_module,
 			"translate_to_brf",
-			lambda text, table_chain: (text, table_chain[0]),
+			lambda text, table_chain, on_table_skip=None: (text, table_chain[0]),
 		)
 		plugin = fake_nvda.plugin
 		FakeUwpOcr.result_data = load_fixture_lines("quarterly_report")
