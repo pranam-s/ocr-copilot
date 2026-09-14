@@ -28,8 +28,12 @@ per-table export skips are logged.**
 
 **Now 146 tests, 99.8% branch coverage, 0 missed lines** (the two
 match-statement partial branches remain the only residue). The
-`.nvda-addon` artifact and the installed copy in `%APPDATA%` are still
-the 2026-09-12 build — rebuild and re-extract to ship this fix.
+`.nvda-addon` artifact was rebuilt with these changes (2026-09-14) and
+extracted over the installed copy in
+`%APPDATA%\nvda\addons\structuredOCR` — all four modules verified
+byte-identical to the repo afterwards; takes effect at the next NVDA
+restart. Gesture/config smoke testing in a live NVDA session has not
+been repeated for this pass.
 
 ## Finalization pass (2026-09-12)
 
