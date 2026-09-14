@@ -1,11 +1,35 @@
 # STATUS — honest state of the project
 
-Latest entry: **2026-09-12 ~02:00 IST** (publication-finalization pass,
-see "Finalization pass" below). Earlier: 2026-09-11 ~03:50 IST
-(adversarial-review fix pass). Verdict up front: **the add-on works
+Latest entry: **2026-09-14 ~05:50 IST** (config-hardening pass, see
+"Hardening pass" below). Earlier: 2026-09-12 ~02:00 IST
+(publication-finalization pass). Verdict up front: **the add-on works
 end-to-end** — built, verified in a live NVDA 2026.2 session, tested,
 documented, and audited. It is a v0.1 with documented heuristic limits,
 not a finished product.
+
+## Hardening pass (2026-09-14)
+
+Inventory P1 #22 closed: **`brfTable` is validated at config load and
+per-table export skips are logged.**
+
+1. At plugin load the configured `brfTable` is checked against the
+   installed liblouis table set (`brailleTables.listTables()`). An
+   unknown value logs a warning and the setting is reset to the default
+   (`en-ueb-g1.ctb`), mirroring how NVDA itself treats a bad config
+   value (log + safe default) — an invalid table can no longer fall
+   through the export chain silently. If the installed set cannot be
+   enumerated, validation degrades to a logged warning and leaves the
+   value alone; the export-time fallback chain still protects the user.
+2. `brf.translate_to_brf`/`document_to_brf` gained an injectable
+   `on_table_skip(table, exception)` callback — a callback precisely so
+   the pure module never imports NVDA logging — and the plugin wires it
+   to `log.warning`, so every table skipped while walking the chain is
+   logged with which table and why.
+
+**Now 146 tests, 99.8% branch coverage, 0 missed lines** (the two
+match-statement partial branches remain the only residue). The
+`.nvda-addon` artifact and the installed copy in `%APPDATA%` are still
+the 2026-09-12 build — rebuild and re-extract to ship this fix.
 
 ## Finalization pass (2026-09-12)
 
@@ -31,7 +55,7 @@ latest (`uv lock --upgrade` moves nothing across all 28 locked packages);
 modules byte-identical to the repo; the artifact was extracted over the
 installed copy in `%APPDATA%\nvda\addons\structuredOCR` (takes effect at
 the next NVDA restart); plugin-import smoke passes (all five scripts and
-gestures resolve, config spec registers). **Now 135 tests, 99.8% branch
+gestures resolve, config spec registers). **Then 135 tests, 99.8% branch
 coverage, 0 missed lines** (the two match-statement partial branches
 remain the only residue). Docs were reconciled to these numbers.
 
@@ -132,7 +156,7 @@ findings, no P0) was fixed in priority order:
   break configobj parsing.
 - **Structure engine** (`structurer.py`): noise filter → line clustering →
   body-height-relative heading/paragraph/list/table heuristics →
-  Document + linearized reading order + QA summary. **135 tests pass**
+  Document + linearized reading order + QA summary. **146 tests pass**
   (unit + golden fixtures + hypothesis property tests); **99.8% branch
   coverage, 0 missed lines** — the only residue is two
   match-statement exhaustiveness artifacts (the fall-through of the
@@ -145,8 +169,12 @@ findings, no P0) was fixed in priority order:
   the fragment emits.
 - **BRF export**: clipboard and file, with runtime cell-encoding
   detection (ADR-0003, amended) and a table fallback chain. The
-  encoding probe, both decodes (one measured live, one table-verified
-  against `en-us-brf.dis`) and the fallback paths are unit-tested
+  configured table is validated against the installed set at add-on
+  load (unknown → warning + default), and each table skipped while
+  walking the chain is logged with its error; only exhaustion of the
+  whole chain is announced to the user. The encoding probe, both
+  decodes (one measured live, one table-verified against
+  `en-us-brf.dis`) and the fallback paths are unit-tested
   against a fake louisHelper; **real-hardware braille output has not
   been tested** (no braille display in the loop).
 - **Packaging**: `uv run scons` produces `structuredOCR-0.1.1.nvda-addon`
@@ -181,11 +209,6 @@ findings, no P0) was fixed in priority order:
   (row headers, magnifier, report object, battery status); 0.1.1 moves
   every default to the verified-free NVDA+Shift+Control layer (ADR-0006,
   readme gesture table).
-- The default `brfTable` string is not validated against the installed
-  table set at config time; an invalid value silently falls through the
-  chain at export time — per-table skips are not logged (the pure module
-  has no logging plumbing); only exhaustion of the whole chain is
-  announced/logged by the plugin.
 - The structurer's QA warning strings are English-only (the pure
   module deliberately has no gettext plumbing); the plugin's own
   messages go through `_`.
@@ -213,7 +236,7 @@ findings, no P0) was fixed in priority order:
 ## How to verify my claims
 
 ```
-uv run pytest --cov --cov-branch --cov-report=term-missing   # 135 pass, 99.8%
+uv run pytest --cov --cov-branch --cov-report=term-missing   # 146 pass, 99.8%
 uv run ruff check . && uv run mypy                            # clean
 uv run scons                                                  # builds artifact
 uv run --group mutation mutmut run                            # BRF mutation score

@@ -2,6 +2,12 @@
 
 ## 0.1.1 (unreleased)
 
+- Hardened: the **Braille table** setting is now validated when NVDA
+  loads the add-on. A value that is not an installed liblouis table is
+  logged as a warning and reset to the default (`en-ueb-g1.ctb`),
+  instead of silently falling through the export-time fallback chain.
+  Also: every table skipped during a BRF export is now logged with the
+  table name and the reason.
 - Fixed: a list whose first item was indented deeper than a later item
   (OCR geometry) rendered as malformed browse-mode HTML — stray `</li>`
   and items escaping the list. Nesting now baselines on the first item.

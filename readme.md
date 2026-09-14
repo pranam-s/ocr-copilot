@@ -82,7 +82,9 @@ In NVDA's settings dialog, under "Structured OCR Copilot":
   the foreground window.
 - **Automatically copy BRF**: also copy the BRF form of every result.
 - **Braille table**: liblouis table used for BRF export
-  (default `en-ueb-g1.ctb`).
+  (default `en-ueb-g1.ctb`). The value is checked against the installed
+  tables when the add-on loads; an unknown name is logged and reset to
+  the default.
 
 ## Honest scope
 

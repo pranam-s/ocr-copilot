@@ -91,8 +91,11 @@ dependency.
 (NVDA 2026.x returns BRF ASCII codepoints; older builds return raw dot
 bytes — see ADR-0003). We probe once per export with the word "h" and
 pick the decode accordingly, then walk a table fallback chain
-(`brfTable` setting → `en-ueb-g1.ctb` → `en-us-g1.ctb`). Translation
-failure is announced; it never crashes NVDA.
+(`brfTable` setting → `en-ueb-g1.ctb` → `en-us-g1.ctb`). The `brfTable`
+setting is validated at add-on load against the installed tables
+(unknown → warning + default); each skipped table is logged with its
+error as the chain walks. Translation failure is announced; it never
+crashes NVDA.
 
 ## Known limits (honest)
 

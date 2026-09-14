@@ -133,8 +133,12 @@ markup, so a flat list would silently drop structure the engine had found
 independent measurement paths agreed on this). The design: probe once per
 export with the word "h", default conservative to the documented `dots_byte`
 convention, and walk a table fallback chain (`brfTable` setting →
-`en-ueb-g1.ctb` → `en-us-g1.ctb`). The probe, both decodes, and the fallback
-paths are unit-tested against a fake `louisHelper`.
+`en-ueb-g1.ctb` → `en-us-g1.ctb`). The `brfTable` setting itself is
+validated once at add-on load against the installed table set (unknown
+value → logged warning + reset to the default), and every table skipped
+while walking the chain is logged via an injectable callback, so a bad
+or failing table can never fall through silently. The probe, both decodes,
+and the fallback paths are unit-tested against a fake `louisHelper`.
 
 The audit amended this ADR for the worst bug of the pass: the dot-byte
 fallback mapped `chr(0x20 + cell)`, which is **not** the BRF character set —
