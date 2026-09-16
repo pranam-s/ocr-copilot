@@ -30,8 +30,8 @@ addon_info = AddonInfo(
 		"made in Input Gestures are kept."
 	),
 	addon_author="Pranam Bhat",
-	addon_url="https://github.com/pranam-b/ocr-copilot",
-	addon_sourceURL="https://github.com/pranam-b/ocr-copilot",
+	addon_url="https://github.com/pranam-s/ocr-copilot",
+	addon_sourceURL="https://github.com/pranam-s/ocr-copilot",
 	addon_docFileName="readme.html",
 	# 2026.1 is the version family this add-on was developed and
 	# spike-validated against (tested on 2026.2), not the API appearance:

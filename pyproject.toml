@@ -22,7 +22,7 @@ dependencies = []
 package = false
 
 [project.urls]
-Repository = "https://github.com/pranam-b/ocr-copilot"
+Repository = "https://github.com/pranam-s/ocr-copilot"
 
 # Dev dependencies are declared as >= ranges: the lockfile (uv.lock)
 # records the exact tested resolution, and `uv lock --upgrade` can
