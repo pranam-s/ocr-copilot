@@ -9,7 +9,7 @@ word boxes, and a blind user reading a screenshot or a photographed page gets
 word salad unless something reconstructs the document. This document is the
 design narrative: the module split, the reconstruction pipeline, and why the
 structure is what it is. Decisions are one-file-per-ADR under
-[`docs/adr/`](adr/DECISIONS.md) (ADR-0001…0005); measured numbers live in
+[`docs/adr/`](adr/DECISIONS.md) (ADR-0001…0006); measured numbers live in
 [`docs/EVALUATION.md`](EVALUATION.md).
 
 ## The load-bearing split: pure engine, thin NVDA glue
@@ -25,10 +25,12 @@ addon/globalPlugins/structuredOCR/
 
 Everything testable is pure Python with **zero NVDA imports**; the glue module
 is thin and is exercised through fake NVDA modules in tests
-(`tests/conftest.py`). This is what lets 135 tests run headless on any
-OS while the add-on's only real platform is Windows — CI runs the full suite
-plus the coverage gate on Ubuntu, then repeats it and builds the
-`.nvda-addon` on `windows-latest`. The trade-off is named: the glue module
+(`tests/conftest.py`). This is what lets 146 tests run headless on any
+OS while the add-on's only real platform is Windows — the workflow files run
+the full suite
+plus the coverage gate on Ubuntu, then repeat it and build the
+`.nvda-addon` on `windows-latest` (dormant since 2026-09-16: Actions are
+disabled on the repo by owner decision, gates verified locally). The trade-off is named: the glue module
 gets explicit, named mypy relaxations because NVDA ships no type stubs; the
 pure modules are held to strict.
 
@@ -152,16 +154,16 @@ verified by device.
 
 ## Testing posture and honest limits
 
-135 tests, headless: 59 structurer (golden fixtures from real capture
+146 tests, headless: 59 structurer (golden fixtures from real capture
 geometry plus hypothesis property tests — top-down block order, row-major
 table cells, arbitrary text survives HTML escaping, and adapter
 robustness: garbage OCR dicts never raise and every output token is an
-input token), 30 plugin-glue (against fake NVDA modules, including
-clipboard-refusal and write-failure announcements and callback exception
-containment), 27 brf (including
+input token), 38 plugin-glue (against fake NVDA modules, including
+clipboard-refusal and write-failure announcements, callback exception
+containment, and the brfTable validation at plugin load), 30 brf (including
 decode properties over arbitrary cell sequences), 19 renderer. Coverage (branch mode): **99.8% total,
-0 missed statements** — the only residue is two partial branches that are the
-same compiler artifact (the fall-through of the last `case` arm of a `match`
+0 missed statements** — the only residue is two partial branches that are
+the same compiler artifact (the fall-through of the last `case` arm of a `match`
 over an exhaustive union; unreachable by construction, reported rather than
 fake-covered with a dead arm). CI gates the same command at
 `--cov-fail-under=90` on both Ubuntu and Windows and builds the add-on
@@ -171,8 +173,9 @@ What is *not* claimed: real-hardware braille output untested (no display in
 the loop); the live NVDA smoke run (502 words → 52 blocks incl. 10 tables,
 5 KB HTML, honest QA warnings — `spike/smoke_report.txt`) predates the audit
 fixes, so gestures should be re-tried after the rebuilt add-on is loaded at
-next NVDA restart; CI workflows are parse-validated with current action refs
-but never executed remotely (no pushes yet); heuristics remain heuristics —
+next NVDA restart; GitHub Actions is disabled on the repo by owner decision
+(no paid CI), so the gates were verified by local execution at the pushed
+HEAD; heuristics remain heuristics —
 the QA summary warns when a capture looks unreliable. The 0.1.0 default
 gestures shadowed four core NVDA 2026.2 commands (row headers, magnifier,
 report object, battery status); 0.1.1 moves them to the NVDA+Shift+Control

@@ -6,23 +6,23 @@ Press one gesture and this add-on captures the screen (or the foreground
 window) with NVDA's built-in Windows OCR, then reconstructs what the text
 *is*: headings, paragraphs, lists, and tables with cells in a real reading
 order. The result opens in browse mode, so you can navigate it with the
-keys you already know — H and the number keys for headings, T for tables,
-Ctrl+Alt+Arrows inside table cells — and copy the whole thing with the
-dialog's Copy button. The same result can be exported as computer-braille
+keys you already know: H and the number keys for headings, T for tables,
+Ctrl+Alt+Arrows inside table cells. The dialog's Copy button copies the
+whole result, and the same text can be exported as computer-braille
 (BRF), to the clipboard or to a file.
 
 Free, fully offline, no accounts, no API keys, no cloud.
 
 ## Why
 
-Every free OCR add-on for NVDA — and NVDA's own NVDA+R — hands you a flat
+Every free OCR add-on for NVDA (and NVDA's own NVDA+R) hands you a flat
 stream of recognized text. Columns get read in the wrong order (NVDA core
 issue #13478, open since 2022), headings are indistinguishable from body
 text, and tables come back as line soup. This add-on takes the same free
 Windows OCR engine but reconstructs document structure from the *geometry*
 of every recognized word: text heights become heading levels, aligned
 column starts become tables, row-major order becomes the reading order.
-It also exports BRF — nobody in the add-on store did that with OCR before
+It also exports BRF; nobody in the add-on store did that with OCR before
 this one.
 
 ## Gestures (all remappable in Input Gestures)
@@ -36,7 +36,7 @@ this one.
 | NVDA+Shift+Control+S | Save the last result as a BRF file |
 
 About the choice of layer: releases before 0.1.1 used NVDA+Shift+R,
-+W, +O and +B. Those chords are not free — in current NVDA they are core
++W, +O and +B. Those chords are not free: in current NVDA they are core
 commands (NVDA+Shift+R = "Set row headers" in Word and Excel tables,
 NVDA+Shift+W = "Toggle the magnifier", NVDA+Shift+O = laptop "Report
 current object", NVDA+Shift+B = "Report battery status"), and a global
@@ -68,7 +68,7 @@ The result opens in a browse-mode window:
 
 NVDA+Shift+Control+B translates the last result's linearized text with
 NVDA's bundled liblouis (UEB grade 1 by default, configurable) and copies the
-computer-braille result to the clipboard — paste it into a `.brf` file for
+computer-braille result to the clipboard; paste it into a `.brf` file for
 a braille display, a notetaker, or embossing. NVDA+Shift+Control+S saves
 it straight to a file. The linearized form reads tables row by row:
 `Apples | 3 | 5`.
@@ -89,13 +89,13 @@ In NVDA's settings dialog, under "Structured OCR Copilot":
 ## Honest scope
 
 - Structure is reconstructed with deterministic heuristics from OCR word
-  boxes. Windows OCR gives no font names, no bold/italic information —
+  boxes. Windows OCR gives no font names and no bold/italic information:
   only box geometry. Headings are detected by text height relative to the
   body and by ALL-CAPS lines; tables are detected from aligned column
   starts.
 - It shines on documents and pages (scanned pages, screenshots of
   articles, slides, forms). Dense application UIs (ribbon toolbars, file
-  managers) produce noisier results — more tables, more warnings; the QA
+  managers) produce noisier results (more tables, more warnings); the QA
   summary tells you when reconstruction looks uncertain.
 - Multi-column magazine layouts and nested tables beyond two levels are
   approximated.
@@ -104,16 +104,19 @@ In NVDA's settings dialog, under "Structured OCR Copilot":
 
 ## Install
 
-1. Grab `structuredOCR-<version>.nvda-addon` from the releases page.
-2. Open it (or press Enter on it) and confirm the add-on installation.
-3. Requires NVDA 2026.1 or later, tested on NVDA 2026.2 (Windows 11).
+No releases are published yet, so build the artifact from source (see
+the next section). Then:
+
+1. Open the built `structuredOCR-<version>.nvda-addon` (or press Enter
+   on it) and confirm the add-on installation.
+2. Requires NVDA 2026.1 or later, tested on NVDA 2026.2 (Windows 11).
    The floor is the version family this add-on was developed and
    spike-validated against, not the API itself: HTML
    `ui.browseableMessage` dates to NVDA 2016.2 (#4908), the copy/close
    buttons it passes to the dialog to 2024.2 (#17018), and nh3
    sanitization of `isHtml=True` messages is NVDA default since 2025.1
    (the renderer HTML-escapes on its own, so older builds would still be
-   safe — they are just untested).
+   safe; they are just untested).
 
 ## Build from source
 
@@ -135,5 +138,5 @@ Python with no NVDA imports, so tests run headlessly anywhere.
 ## License
 
 GPL-3.0-or-later. Windows OCR is Microsoft's, accessed through NVDA's own
-bundled machinery; liblouis is LGPL and ships inside NVDA — this add-on
+bundled machinery; liblouis is LGPL and ships inside NVDA; this add-on
 packages none of it.

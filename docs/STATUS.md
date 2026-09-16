@@ -1,11 +1,35 @@
 # STATUS — honest state of the project
 
-Latest entry: **2026-09-14 ~05:50 IST** (config-hardening pass, see
-"Hardening pass" below). Earlier: 2026-09-12 ~02:00 IST
-(publication-finalization pass). Verdict up front: **the add-on works
-end-to-end** — built, verified in a live NVDA 2026.2 session, tested,
-documented, and audited. It is a v0.1 with documented heuristic limits,
-not a finished product.
+Latest entry: **2026-09-16 ~23:45 IST** (GitHub migration, see "Migration
+pass" below). Earlier: 2026-09-14 ~05:50 IST (config-hardening pass).
+Verdict up front: **the add-on works end-to-end** — built, verified in a
+live NVDA 2026.2 session, tested, documented, and audited. It is a v0.1
+with documented heuristic limits, not a finished product.
+
+## Migration pass (2026-09-16)
+
+The repository moved to GitHub as the private repo
+[`pranam-s/ocr-copilot`](https://github.com/pranam-s/ocr-copilot) (owner
+authorized the push; nothing public).
+
+1. The addon/packaging URLs in `buildVars.py` and `pyproject.toml` were
+   corrected from the old `pranam-b` placeholder to `pranam-s/ocr-copilot`.
+   The metadata author string ("Pranam Bhat") was left untouched pending
+   the owner's confirmation of the display name to publish under.
+2. **GitHub Actions is disabled on the repository by owner decision**
+   (zero paid CI: the account is billing-blocked and the owner declined
+   spend). The workflow files stay in the repo dormant; every quality
+   gate was re-verified by local execution at the pushed HEAD (see the
+   fresh stamp in EVALUATION.md). A self-hosted runner is the zero-cost
+   remote option if that ever changes.
+3. Build junk was deleted before the push: caches (`.coverage`,
+   `.hypothesis/`, `.mutmut-cache`, `.mypy_cache/`, `.pytest_cache/`,
+   `.ruff_cache/`), SCons build outputs (`.sconsign.dblite`, generated
+   `addon/manifest.ini`, `spike/manifest.ini`, `addon/doc/`), the
+   bytecode caches, and the `structuredOCR-0.1.1.nvda-addon` artifact
+   (rebuildable with `uv run scons`; the deployed copy in the owner's
+   NVDA is untouched). `.venv/` stays local (ignored; recreated by
+   `uv sync`).
 
 ## Hardening pass (2026-09-14)
 
@@ -201,7 +225,8 @@ findings, no P0) was fixed in priority order:
   (lint, types, tests+coverage on Ubuntu and Windows, Windows artifact
   build); `.github/workflows/build_addon.yml` builds and publishes
   releases on tags. Both YAML files validated by parse; action refs
-  verified current. **Not yet executed on a remote** (no pushes yet).
+  verified current. **Disabled remotely by owner decision** (2026-09-16,
+  no paid Actions); the steps were verified by local execution instead.
 
 ## Known limits (also in readme and ARCHITECTURE)
 
@@ -225,17 +250,20 @@ findings, no P0) was fixed in priority order:
    public announcement.
 2. **Store submission not started** — add-on-datastore issue form,
    first-publisher approval can take up to 2 weeks. The repository URL
-   (`https://github.com/pranam-b/ocr-copilot`) is consistent across
-   `pyproject.toml`, `buildVars.py` and the generated manifest; run the
+   (`https://github.com/pranam-s/ocr-copilot`, corrected from the
+   `pranam-b` placeholder during the 2026-09-16 migration) is consistent
+   across `pyproject.toml`, `buildVars.py` and the generated manifest; run the
    store process when testers have signed off; also check the store
    validator accepts `updateChannel = None` in the generated
-   `manifest.ini` (or set a real channel).
+   `manifest.ini` (or set a real channel). The repo is private; the store
+   process will need it public (or the source otherwise visible).
 3. **BRF on real braille hardware** unverified for both cell
    conventions (see above).
 4. Property-test corpus is synthetic + one real capture's geometry; a
    larger corpus of real scans would harden the heuristics (v1.1 work).
-5. CI has never run on a remote (nothing pushed yet); first push will
-   exercise it.
+5. Remote CI does not exist (GitHub Actions is disabled on the private
+   repo by owner decision, 2026-09-16); the gates run locally instead.
+   The zero-cost remote option is a self-hosted runner.
 
 ## How to verify my claims
 
