@@ -3,11 +3,13 @@
 A dated engineering journal, not a report: the problems hit during
 development, in the order they were hit, with the evidence that proved each
 one and the change that followed. Decisions live in `docs/adr/`
-(ADR-0001…0005, one file each, indexed by `DECISIONS.md`); this file records
+(ADR-0001…0006, one file each, indexed by `DECISIONS.md`); this file records
 how the build actually went — a spike that caught NVDA being silent about
-failure, two calibration bugs the suite caught before any user could, and an
-audit that found a BRF fallback that would have corrupted letters. All times
-IST. Every entry cross-references the commit that carries it.
+failure, two calibration bugs the suite caught before any user could, an
+audit that found a BRF fallback that would have corrupted letters, and a
+gesture set that turned out to be sitting on top of four NVDA core
+commands. All times IST. Every entry cross-references the commit that
+carries it.
 
 ---
 
@@ -158,13 +160,140 @@ everything was already latest. Docs refreshed (`614fc64`, 01:22); the rebuilt
 
 ---
 
-## Where the in-flight work stands
+## 2026-09-11 — the adversarial round: four core commands, silently gone (02:00–04:00)
 
-`docs/STATUS.md` is the honest ledger. Open items at the time of writing:
-braille-hardware verification of both BRF cell conventions (owner TODO with
-a display); re-trying the gestures after the rebuilt add-on loads (the smoke
-run predates the audit fixes); first remote CI execution; the standing
-heuristic limits (multi-column band-by-band reading, wrapped table cells,
-ALL-CAPS ambiguity) — documented, warned-about in the QA summary, and not
-claimed away. This log and `docs/design.md` were added afterwards, from the
-committed history — no source files were touched to write them.
+### The gesture collision, the finding that forced 0.1.1 (`239502e`, ADR-0006)
+
+**What.** 0.1.0's default gestures were NVDA+Shift+R (OCR screen), +W
+(window), +O (region) and +B (BRF copy). An independent adversarial review
+(AR-003, the round's only P1) checked those chords against what NVDA
+2026.2 itself binds and found all four taken:
+
+| Chord | NVDA 2026.2 core command it shadowed |
+|---|---|
+| NVDA+Shift+R | "Set row headers" in Word and Excel tables |
+| NVDA+Shift+W | "Toggle the magnifier" |
+| NVDA+Shift+O | "Report current object" (laptop layout) |
+| NVDA+Shift+B | "Report battery status" |
+
+**Why it mattered.** A GlobalPlugin script outranks global core commands,
+so every install of 0.1.0 silently removed those four commands. No error,
+no warning; the row-header command just stops working for anyone who has
+the add-on loaded. For an accessibility tool, shipping a regression into
+the screen reader it extends is the worst way to grow.
+
+**The fix, and what stayed.** Every default moved to the NVDA+Shift+Control
+layer, verified unused by the installed 2026.2 documentation and runtime.
+The letters stayed (R/W/O/B) so 0.1.0 muscle memory survives the move. One
+command changed key entirely: file save had been NVDA+Shift+Control+B in
+0.1.0 (an overload on top of the then-plain-B copy), and it moved to
+NVDA+Shift+Control+S so B keeps its copy meaning on the new layer and each
+action has one chord. The readme's earlier note about the collision had
+disclosed only the R conflict and misdescribed it as an Excel-only
+read-only toggle; it now tells the real story.
+
+**Keeping it fixed.** A regression test (`test_default_gestures_do_not_shadow_core_bindings`)
+pins every default chord against `tests/unit/nvda_core_chords.py`, an
+inventory of documented core bindings extracted from the installed NVDA
+2026.2 (`tests/unit/gen_core_chords.py` regenerates it). Any future default
+that lands on a documented core command fails the suite instead of
+shipping.
+
+### The rest of the round
+
+- **AR-001 (P1): a dependency-audit record was false, and got corrected.**
+  The 2026-09-09 entry below claimed `uv lock --upgrade` moved nothing
+  because "everything was already latest". That was wrong twice over: the
+  `==` pins made the command a structural no-op, and all eight pins were
+  stale on live PyPI. The record in EVALUATION.md now carries the
+  correction, the pyproject ranges are `>=` with the tested resolution in
+  `uv.lock`, and the real upgrade was run (pytest 9, mypy 2 and six more).
+- **AR-002: mutation testing landed on brf.py** (mutmut 2.5.1, the last
+  native-Windows release; 3.x needs `fork()`): 186 mutants, 98.4%
+  equivalent-to-killed, and the three survivors mutate type annotations
+  only. The run paid for itself immediately: one unused constant removed,
+  three unanchored exception-message assertions tightened.
+- **P3 wave:** `addonHandler.initTranslation()` per the current developer
+  guide, a browseableMessage version-history correction, dead fixture and
+  dead constants removed, AR-013 property tests (adapter robustness, BRF
+  decode invariants).
+
+---
+
+## 2026-09-12 — finalization: the last two hostile-review fixes
+
+1. **An outdented first list item corrupted the HTML tree.** Nesting was
+   baselined on the *shallowest* item, so a first item indented deeper
+   than a later one emitted a sublist with no parent `<li>` and pushed
+   later items outside the list. Reproduced before the fix; nesting now
+   baselines on the first item (`a39931c`).
+2. **Exceptions could escape the OCR result callback.** contentRecog
+   delivers through `wx.CallAfter`, inside NVDA's main loop; a
+   structuring or rendering failure would have propagated into NVDA and
+   could abort it. The presentation body is now wrapped, logged and
+   announced (`a39931c`).
+
+Dependency freshness was re-checked against live PyPI (nothing moved),
+the add-on rebuilt, and the artifact's four modules verified byte-identical
+to the repo before being extracted over the installed copy in the owner's
+NVDA.
+
+---
+
+## 2026-09-14 — hardening: the braille table stops trusting its config (`4347e3d`)
+
+P1 #22 from the inventory: a `brfTable` setting that named a table NVDA
+does not have installed could ride the export-time fallback chain
+silently. The configured value is now checked once at plugin load against
+`brailleTables.listTables()`; an unknown name logs a warning and resets to
+the default, mirroring how NVDA itself treats bad config values. If the
+installed set cannot be enumerated, validation degrades to a logged
+warning and leaves the value alone. Each table skipped during an export is
+now logged too, through an injectable callback so the pure module never
+imports NVDA logging. Eleven tests added; 146 total.
+
+---
+
+## 2026-09-16 — GitHub migration (`6b14bfd`, `dbb28ba`, `03b1b2f`)
+
+The repository moved to `github.com/pranam-s/ocr-copilot` (private). The
+addon and packaging URLs had pointed at a `pranam-b` placeholder that
+would 404; both were corrected. Build junk (caches, generated manifests,
+the `.nvda-addon` artifact) was deleted before the push. GitHub Actions is
+disabled on the repo by owner decision (no paid CI); every gate runs
+locally instead, and the workflows stay in the repo dormant.
+
+---
+
+## 2026-09-18 — public-release readiness pass
+
+- **Author metadata corrected (owner decision):** the author string was
+  "Pranam Bhat", which matched neither the git history nor the owner.
+  `buildVars.py`, `pyproject.toml` and `docs/PRD.md` now carry
+  "Pranam Srivastava"; the packaged manifest was rebuilt and verified to
+  carry the corrected name.
+- **Dev dependencies refreshed:** `uv lock --upgrade` moves ruff to
+  0.16.8 and coverage to 7.16.1; the suite, ruff and mypy re-run green.
+- **Zero inline suppressions:** the one `# noqa` in the tree (BLE001 on
+  the BRF chain walk) became a named, justified per-module ignore in
+  `pyproject.toml`, matching how the NVDA-boundary module already
+  documents its relaxations.
+- **A latent property-test bug surfaced and was fixed:** the
+  probe-defaults strategy could generate the exact one-cell "h" probe it
+  excludes by contract; hypothesis drew that example on a fresh run
+  (its example database had been cleared in the migration) and the
+  strategy now states the exclusion with `assume()`. The production code
+  was never wrong.
+- **Packaging verified against the repo:** `uv run scons` builds
+  `structuredOCR-0.1.1.nvda-addon`; all four modules are byte-identical
+  to the working tree, the manifest carries the corrected author and
+  URLs, and the archive contains no private files (no docs, tests, or
+  spike material).
+- **Store-readiness checklist** run against the live NV Access submission
+  docs; results recorded in `docs/STATUS.md`, including one real finding:
+  NVDA 2026.1/2026.2 are marked experimental in the official
+  `nvdaAPIVersions.json`, which makes `beta`/`dev` the required channel
+  for a submission tested at 2026.2.
+
+`docs/STATUS.md` remains the honest ledger for open items; EVALUATION.md
+carries the measured numbers.
