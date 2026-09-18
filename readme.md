@@ -25,6 +25,29 @@ column starts become tables, row-major order becomes the reading order.
 It also exports BRF; nobody in the add-on store did that with OCR before
 this one.
 
+## How it works
+
+Windows OCR returns word boxes (text plus position and size) and nothing
+else: no fonts, no bold, no semantics. Everything below the capture is
+deterministic geometry, tuned in units of the page's own median text
+height so the same thresholds survive different resolutions and DPI
+scaling:
+
+```mermaid
+flowchart LR
+    G["Gesture<br/>(NVDA+Shift+Control+R / W / O)"] --> C["Windows OCR<br/>via NVDA contentRecog"]
+    C --> B["Word boxes:<br/>text, x, y, width, height"]
+    B --> S["Structure engine<br/>noise filter, line clustering,<br/>body-height-relative rules"]
+    S --> D["Document:<br/>headings, paragraphs,<br/>lists, tables"]
+    D --> H["Browse-mode HTML<br/>(semantic headings,<br/>lists, tables)"]
+    D --> Q["Spoken QA summary<br/>and warnings"]
+    D --> R["BRF export<br/>(clipboard or file)"]
+```
+
+All thresholds live in one place (`structurer.Tuning`) and are covered by
+golden fixtures built from real capture geometry, plus property tests;
+`docs/design.md` documents every rule and why it exists.
+
 ## Gestures (all remappable in Input Gestures)
 
 | Gesture | Action |
@@ -135,12 +158,34 @@ uv run ruff check .
 The structure engine (`structurer.py`, `renderer.py`, `brf.py`) is pure
 Python with no NVDA imports, so tests run headlessly anywhere.
 
+## Verification status
+
+Measured at the published HEAD (see `docs/EVALUATION.md` for the full
+record): 146 tests pass, with 99.8% branch coverage and zero missed lines
+(the only residue is two unreachable match-statement fall-through arcs,
+reported rather than covered with dead arms); ruff and mypy are clean.
+The gesture defaults are pinned by a regression test against an inventory
+of documented NVDA core chords, so a future default cannot silently
+shadow a core command again.
+
+One honest caveat on the other side of the ledger: all of that is
+headless verification of the logic. The reading experience itself, judged
+by a blind user pressing NVDA+Shift+Control+R on real screens, is a
+recorded acceptance step that is still pending; the one live NVDA smoke
+run (a full-screen capture reconstructed into 52 blocks including 10
+tables) predates the latest fixes. `docs/STATUS.md` tracks exactly what
+is verified and what is not.
+
 ## License
 
 GPL-3.0-or-later. Windows OCR is Microsoft's, accessed through NVDA's own
 bundled machinery; liblouis is LGPL and ships inside NVDA; this add-on
 packages none of it.
 
-## CI note (2026-09-16)
+## A note on CI
 
-GitHub Actions is DISABLED on this repository by owner decision (no paid Actions: the account is billing-blocked and the owner declined spend). Every quality gate was verified by local execution at the recorded HEAD. Zero-cost remote option if ever wanted: a self-hosted runner (re-enable via Settings -> Actions, or gh api -X PUT repos/pranam-s/ocr-copilot/actions/permissions -F enabled=true).
+The workflow files under `.github/workflows/` (lint, types, tests with
+the coverage gate on both Linux and Windows, and an add-on build job) are
+disabled remotely by owner decision, so the gates in "Verification
+status" were executed locally at the published HEAD rather than on a
+runner. A self-hosted runner is the zero-cost path if that ever changes.

@@ -152,6 +152,40 @@ has ever been observed returning dot bytes, and neither convention has been
 verified on braille hardware — the fallback is now *correct by table*, not
 verified by device.
 
+## Gestures, configuration and the capture seam
+
+Five scripts, all remappable in Input Gestures, all on the
+NVDA+Shift+Control layer: OCR screen (`R`), OCR foreground window (`W`),
+OCR configured region (`O`), copy last result as BRF (`B`), save last
+result as BRF file (`S`). The layer choice is load-bearing: the original
+0.1.0 defaults sat on plain NVDA+Shift+R/W/O/B, all four of which are
+live NVDA 2026.2 core commands (row headers, magnifier, report object,
+battery status), and a GlobalPlugin script outranks core commands, so
+every install silently removed them. ADR-0006 records the move; the
+regression test pins every default against the extracted core-chord
+inventory in `tests/unit/nvda_core_chords.py`, so the collision cannot
+come back unnoticed.
+
+Three settings register under the add-on's config section:
+
+- **Region mode** (`auto`/`screen`/`window`, default `auto`) selects what
+  the region gesture captures. `auto` uses the navigator object when it
+  is a real object distinct from the desktop, else the foreground
+  window; a region with no usable rectangle is announced ("Nothing to
+  OCR in this region") rather than failing silently.
+- **Automatically copy BRF** (default off) exports every result's BRF to
+  the clipboard alongside the browse-mode presentation.
+- **Braille table** (default `en-ueb-g1.ctb`) is validated once at plugin
+  load against the installed liblouis tables (unknown value: logged
+  warning + reset to the default) and again per export through the
+  fallback chain.
+
+The capture itself is the one impurity in the system and it sits behind a
+deliberate seam: `_resolve_rect` produces a rectangle, `_recognize` runs
+`contentRecog.UwpOcr` on it, and everything downstream (structuring,
+rendering, summarizing, export) consumes plain data. That seam is why the
+whole pipeline is testable headlessly with only the callback faked.
+
 ## Testing posture and honest limits
 
 146 tests, headless: 59 structurer (golden fixtures from real capture
