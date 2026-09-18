@@ -70,16 +70,14 @@ the metadata schema (`docs/design/jsonMetadata.md`), both fetched
 
 ## Migration (2026-09-16)
 
-The repository moved to GitHub as the private repo
-[`pranam-s/ocr-copilot`](https://github.com/pranam-s/ocr-copilot) (the
-push was authorized; the repo stayed private).
+The repository moved to GitHub at
+[`pranam-s/ocr-copilot`](https://github.com/pranam-s/ocr-copilot).
 
 1. The addon/packaging URLs in `buildVars.py` and `pyproject.toml` were
    corrected from the old `pranam-b` placeholder to `pranam-s/ocr-copilot`.
-   The metadata author string ("Pranam Bhat") was initially left untouched
-   pending the choice of display name; the decision came on
-   2026-09-18 and "Pranam Srivastava" now appears everywhere
-   (`buildVars.py`, `pyproject.toml`, `docs/PRD.md`).
+   The metadata author string ("Pranam Bhat") was initially left untouched;
+   the correction landed 2026-09-18 and "Pranam Srivastava" now appears
+   everywhere (`buildVars.py`, `pyproject.toml`, `docs/PRD.md`).
 2. **GitHub Actions is disabled on the repository** (zero paid CI). The
    workflow files stay in the repo dormant; every quality
    gate was re-verified by local execution at the pushed HEAD (see the
@@ -333,7 +331,7 @@ findings, no P0) produced the following fixes, in priority order:
 4. Property-test corpus is synthetic + one real capture's geometry; a
    larger corpus of real scans would harden the heuristics (v1.1 work).
 5. Remote CI does not exist (GitHub Actions has been disabled on the
-   private repo since 2026-09-16); the gates run locally instead.
+   repo since 2026-09-16); the gates run locally instead.
    The zero-cost remote option is a self-hosted runner.
 
 ## How to verify my claims

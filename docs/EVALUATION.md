@@ -7,7 +7,7 @@ freshness re-check, build/deploy match), 2026-09-16 ~23:35 IST
 (migration stamp: full gates re-run at the pushed HEAD), and
 2026-09-18 ~17:30 IST (release-readiness stamp: gates re-run after the
 dependency refresh and the test fix, packaging re-verified), on the
-maintainer's Windows 11 machine (uv-managed CPython 3.13.15, pytest 9.1.1,
+local machine (uv-managed CPython 3.13.15, pytest 9.1.1,
 hypothesis 6.168.0). Every number below is from an actual run of this
 repo; `docs/STATUS.md` is the session ledger; this file records how the
 project is evaluated and what the runs say.
@@ -150,7 +150,7 @@ coverage gate on windows-latest (the add-on's only real platform), and
 builds the `.nvda-addon` there with `uv run scons`; action refs were
 verified current and both YAML files parse. `.github/workflows/
 build_addon.yml` is release-only (tags). The workflows are **disabled
-on GitHub by maintainer decision (2026-09-16, no paid Actions)**; every
+on GitHub (2026-09-16, no paid Actions)**; every
 step is verified locally instead, including the gettext-free Windows
 build.
 
@@ -202,7 +202,7 @@ build.
   design (all thresholds are body-height-relative, ADR-0004), but
   only en-US captures have been exercised.
 - **No remote CI execution.** GitHub Actions is disabled on the
-  repository by maintainer decision (no paid Actions); every workflow
+  repository (no paid Actions); every workflow
   step runs locally at the pushed HEAD, but the workflows themselves
   have never executed on a runner. A self-hosted runner is the
   zero-cost path if that changes.

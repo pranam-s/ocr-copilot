@@ -2,7 +2,7 @@
 
 Date: 2026-09-09 (overnight build). Status: v0.1.1 built and packaged;
 store submission not started (checklist in docs/STATUS.md). Author and
-sole maintainer: Pranam Srivastava (NVDA user).
+sole maintainer: Pranam Srivastava.
 
 ## Problem
 

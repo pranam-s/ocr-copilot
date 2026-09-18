@@ -258,7 +258,7 @@ imports NVDA logging. Eleven tests added; 146 total.
 
 ## 2026-09-16: GitHub migration (`6b14bfd`, `dbb28ba`, `03b1b2f`)
 
-The repository moved to `github.com/pranam-s/ocr-copilot` (private). The
+The repository moved to `github.com/pranam-s/ocr-copilot`. The
 addon and packaging URLs had pointed at a `pranam-b` placeholder that
 would 404; both were corrected. Build junk (caches, generated manifests,
 the `.nvda-addon` artifact) was deleted before the push. GitHub Actions is
