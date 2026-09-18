@@ -187,7 +187,11 @@ def translate_to_brf(
 		try:
 			cells = louisHelper.translate([table], text)[0]
 			probe_cells = louisHelper.translate([table], _PROBE_WORD)[0]
-		except Exception as exc:  # noqa: BLE001 (walking the chain is the point)
+		except Exception as exc:
+			# Walking the chain is the point: one failing table must not
+			# abort the walk, so the error is handed to the callback and
+			# only re-raised if every table failed. BLE001 is a named
+			# per-module relaxation in pyproject.toml.
 			last_error = exc
 			if on_table_skip is not None:
 				on_table_skip(table, exc)

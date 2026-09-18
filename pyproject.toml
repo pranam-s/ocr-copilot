@@ -119,6 +119,11 @@ ignore = [
 #   here logs and/or announces (each site is covered by a test).
 # - RUF012: __gestures is the NVDA-required class-body gesture mapping.
 "addon/globalPlugins/structuredOCR/__init__.py" = ["F821", "N999", "BLE001", "RUF012"]
+# BRF table fallback chain: one failing table must be skipped (its error
+# handed to the on_table_skip callback) while the walk continues; the last
+# error is re-raised after the chain is exhausted. The broad catch is the
+# mechanism, covered by the skip-logging and chain-exhaustion tests.
+"addon/globalPlugins/structuredOCR/brf.py" = ["BLE001"]
 
 [tool.mypy]
 python_version = "3.13"
