@@ -60,7 +60,7 @@ OS. NVDA imports live only in `__init__.py`, and runtime-only modules
 number lives in `structurer.Tuning` as a multiple of the page's median
 text height, never as pixels. If you touch a heuristic, run the full
 suite (the golden fixtures carry geometry from real captures), and record
-the calibration insight in `docs/adr/0004-geometry-thresholds.md`.
+what the fix taught you in `docs/adr/0004-geometry-thresholds.md`.
 
 **Escape recognized text.** OCR output is untrusted input. The renderer
 HTML-escapes everything; NVDA's nh3 sanitization is defense-in-depth,
@@ -89,7 +89,7 @@ present tense, one logical change per commit.
 
 ## Where the truth lives
 
-`docs/STATUS.md` is the honest ledger of what is verified and what is
+`docs/STATUS.md` tracks what is verified and what is
 not; `docs/EVALUATION.md` holds the measured numbers and how they were
 produced; `docs/adr/DECISIONS.md` indexes the design decisions. If your
 patch changes behavior, update the doc that describes it in the same

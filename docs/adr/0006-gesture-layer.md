@@ -1,4 +1,4 @@
-# 0006 — Default gestures move to the NVDA+Shift+Control layer
+# 0006: Default gestures move to the NVDA+Shift+Control layer
 
 Date: 2026-09-11. Status: Accepted.
 
@@ -38,7 +38,7 @@ Rationale: the layer is unused by NVDA 2026.2 (verified: zero
 occurrences of NVDA+Shift+Control+R/W/O/B/S in the installed 2026.2
 `userGuide.html`/`keyCommands.html` and in `library.zip` bytecode), it
 works in both desktop and laptop key layouts, and keeping R/W/O/B
-preserves the 0.1.0 muscle memory — only the Control key is added.
+preserves the 0.1.0 muscle memory; only the Control key is added.
 
 ## Guard
 

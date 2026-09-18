@@ -1,4 +1,4 @@
-# Architecture — structuredOCR
+# Architecture: structuredOCR
 
 ## Shape
 
@@ -36,19 +36,19 @@ gesture -> _resolve_rect(region) -> contentRecog.UwpOcr
 
 ## The structure pipeline (structurer.build_document)
 
-1. **Noise filter** — drop empty text, zero-sized boxes, and words shorter
+1. **Noise filter**: drop empty text, zero-sized boxes, and words shorter
    than 0.3× the median word height (OCR debris such as stray
    underscores).
-2. **Line clustering** — words sorted by vertical center; a word joins the
+2. **Line clustering**: words sorted by vertical center; a word joins the
    current line when it overlaps the line by ≥50% of the smaller height
    and its height is within 2× of the line's median height (keeps a 28px
    title from absorbing an 11px caption that happens to overlap).
-3. **Body height** — median word height across the page; all thresholds
+3. **Body height**: median word height across the page; all thresholds
    are expressed in multiples of it (see `Tuning`).
 4. **Single pass carving the line stream**, in priority order:
    - *Tables*: two consecutive lines sharing ≥2 "column starts" (a word
      start is a column start only when the gap before it is ≥0.8 body
-     heights — ordinary word spaces don't count; this is what keeps prose
+     heights; ordinary word spaces don't count, which is what keeps prose
      lines from becoming phantom tables). Runs extend while alignment
      holds, gaps stay table-sized, and no heading/list line appears.
      Cells are assigned to column centers clustered from all runs' starts.
@@ -63,9 +63,9 @@ gesture -> _resolve_rect(region) -> contentRecog.UwpOcr
    - *Paragraphs*: lines with small vertical gaps (≤0.9× body) and similar
      left edges merge; hyphenation is repaired both across lines and
      within one captured line.
-5. **Linearization** (`linearize`) — true reading order; table rows are
+5. **Linearization** (`linearize`): true reading order; table rows are
    `cell | cell`, which is what fixes NVDA #13478 for this output.
-6. **QA** (`summarize`) — counts plus warnings (no headings found in a
+6. **QA** (`summarize`): counts plus warnings (no headings found in a
    multi-paragraph page; empty table cells).
 
 All thresholds live in the frozen `Tuning` dataclass with one-line
@@ -75,12 +75,12 @@ tests: top-down order, row-major tables, HTML escaping).
 ## Presentation
 
 `ui.browseableMessage(html_fragment, title=…, isHtml=True, closeButton=True,
-copyButton=True)` — verified live in NVDA 2026.2 (spike + smoke runs).
+copyButton=True)`, verified live in NVDA 2026.2 (spike + smoke runs).
 The payload is a *fragment*: nh3's default allowlist strips
 html/head/body/title wrapper tags while keeping their inner text, so a
 `<title>` would leak into the readable body (measured; ADR-0005).
 NVDA's default nh3 sanitizer preserves everything the fragment emits
-(h1–h6, table/tbody/th scope/tr/td, ul/ol/li, p) — verified in the
+(h1-h6, table/tbody/th scope/tr/td, ul/ol/li, p), verified in the
 spike; the renderer additionally HTML-escapes all recognized text
 itself, so the sanitizer is belt-and-braces, never a correctness
 dependency.
@@ -89,7 +89,7 @@ dependency.
 
 `louisHelper.translate` cell conventions differ across liblouis builds
 (NVDA 2026.x returns BRF ASCII codepoints; older builds return raw dot
-bytes — see ADR-0003). We probe once per export with the word "h" and
+bytes; see ADR-0003). We probe once per export with the word "h" and
 pick the decode accordingly, then walk a table fallback chain
 (`brfTable` setting → `en-ueb-g1.ctb` → `en-us-g1.ctb`). The `brfTable`
 setting is validated at add-on load against the installed tables
@@ -97,7 +97,7 @@ setting is validated at add-on load against the installed tables
 error as the chain walks. Translation failure is announced; it never
 crashes NVDA.
 
-## Known limits (honest)
+## Known limits
 
 - No font semantics: Windows OCR exposes boxes only, so bold/italic and
   exact font sizes are unavailable; heading detection is height- and

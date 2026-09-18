@@ -42,7 +42,7 @@ Initial release.
   NVDA+Shift+Control+B to a file (UEB grade 1 by default, configurable).
 - Settings: region mode, automatic BRF copy, braille table.
 
-### Production-readiness pass (2026-09-09, pre-release audit)
+### Pre-release audit (2026-09-09)
 
 - Fixed: the BRF dot-byte fallback would have decoded letters wrongly
   (dots 1-2-5 produced "3"); it now uses liblouis's own `en-us-brf.dis`

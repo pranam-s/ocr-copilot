@@ -1,4 +1,4 @@
-# ADR-0001: Spike verdict — browseableMessage HTML, nh3, UwpOcr, louisHelper all GO
+# ADR-0001: Spike verdict, browseableMessage HTML, nh3, UwpOcr, louisHelper all GO
 
 Date: 2026-09-08. Status: accepted. Evidence: `spike/report.txt`,
 `spike/probe_louis.py`, `spike/probe_louis2.py`, `spike/zzSpike__init__.py`.
@@ -26,14 +26,14 @@ tables failed. Three questions needed live answers in NVDA:
    2026.1 dialog rework; #4908 is the original introduction of
    `browseableMessage` in NVDA 2016.2 (verified against the installed
    copy's changes.html). The add-on's readme/buildVars version-floor
-   wording was fixed in the same pass (AR-006).*
-2. **GO.** nh3 preserves `<h1>`–`<h6>`, `<table>`, `<th scope="col">`,
+   wording was fixed at the same time (AR-006).*
+2. **GO.** nh3 preserves `<h1>`-`<h6>`, `<table>`, `<th scope="col">`,
    `<tr>`, `<td>`, `<ul>`, `<li>`, `<p>`; it normalizes tables by adding
    `<tbody>`. No custom sanitizer allowlist needed.
 3. **GO.** Real capture returned 10 lines / 20 words with
    `{text,x,y,width,height}` per word, en-US auto-detected, and usable
    height clusters (title 28px, heading 16px, body ~11px).
-4. **GO with a wrinkle** — the returned ints are BRF ASCII codepoints on
+4. **GO with a wrinkle**: the returned ints are BRF ASCII codepoints on
    the bundled liblouis 3.37.0, not raw dot bytes. See ADR-0003.
 
 ## Pitfalls hit (recorded so they are never re-learned)

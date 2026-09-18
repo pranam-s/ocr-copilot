@@ -1,13 +1,13 @@
-# ADR-0002: Python is the stack, despite the no-Python portfolio rule; uv manages it
+# ADR-0002: Python is the stack, despite the general no-Python policy; uv manages it
 
 Date: 2026-09-08. Status: accepted.
 
 ## Context
 
-The owner's portfolio quality bar excludes Python from project stacks.
+This portfolio generally excludes Python from new project stacks.
 NVDA add-ons, however, run **inside NVDA's own embedded Python 3.13
-runtime** — an NVDA add-on cannot be written in any other language. The
-research report pre-flagged this as the one legitimate exception, and the
+runtime**: an NVDA add-on cannot be written in any other language. The
+pre-build research flagged this as the one legitimate exception, and the
 build proceeded under it.
 
 ## Decision
@@ -23,8 +23,8 @@ build proceeded under it.
 
 ## Consequences
 
-- pytest + hypothesis + coverage (not any other ecosystem's runner) —
-  Python's own standard toolchain is used *because* the language is
+- pytest + hypothesis + coverage (not any other ecosystem's runner):
+  Python's own standard toolchain is used because the language is
   forced by the platform, and it is fenced to dev-only usage.
 - A future v2 "cross-reader daemon" (the same structurer as a localhost
   service) would reuse the pure modules; that product decision would need

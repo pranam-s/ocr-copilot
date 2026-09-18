@@ -13,10 +13,10 @@ suite, both worth recording because they shaped the final rules:
 1. **Prose lines became phantom tables.** Two consecutive paragraph lines
    often "align" at two word starts by chance. Fix: a word start only
    counts as a *column start* when the gap before it is ≥0.8 body
-   heights; ordinary inter-word spaces (≈0.2–0.4 body heights in real
+   heights; ordinary inter-word spaces (≈0.2-0.4 body heights in real
    Windows OCR output) never qualify.
 2. **Taller table-header rows tripped the heading check**, which vetoed
-   table detection. Fix: heading candidacy does not veto *table starts* —
+   table detection. Fix: heading candidacy does not veto *table starts*;
    two column-aligned lines are overwhelmingly tabular, and a taller
    first row is precisely the header signal. Heading lines still
    terminate table *runs*.
@@ -34,7 +34,7 @@ suite, both worth recording because they shaped the final rules:
 
 ## Consequences
 
-- The same capture works at any DPI/zoom; only *relative* text sizes
+- The same capture works at any DPI/zoom; only relative text sizes
   matter.
 - Tuning changes are one-file diffs with test-visible effects.
 - Known accepted trade-offs: ALL-CAPS body lines can read as headings;

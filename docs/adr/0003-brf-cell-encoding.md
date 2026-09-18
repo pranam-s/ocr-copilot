@@ -10,9 +10,9 @@ The plan assumed `louisHelper.translate` returns raw liblouis dot bytes
 (bit 0 = dot 1 … bit 7 = dot 8) and that BRF ASCII is `chr(0x20 + cell)`.
 The first live probe broke that assumption: translating
 `"Hello world 123"` with `en-ueb-g1.ctb` returned
-`[44, 104, 101, 108, 108, 111, 32, …, 35, 97, 98, 99]` — literally the
+`[44, 104, 101, 108, 108, 111, 32, …, 35, 97, 98, 99]`, literally the
 ASCII codes of `,hello world #abc`, i.e. **already-encoded BRF**
-(capital sign `,`, number sign `#`, digits rendered as letters a–j).
+(capital sign `,`, number sign `#`, digits rendered as letters a-j).
 
 Independent reproduction via `ctypes` against NVDA's bundled
 liblouis 3.37.0 (`lou_translateString`, with and without
@@ -30,8 +30,8 @@ cells coming out of `louisHelper.translate` are BRF ASCII codepoints.
     (the documented liblouis convention, where UEB `h` = dots 1-2-5 =
     19);
   - empty or multi-cell probes default to `dots_byte` (conservative).
-- Walk a table fallback chain — the configured `brfTable`, then
-  `en-ueb-g1.ctb`, then `en-us-g1.ctb` — so a missing/renamed table
+- Walk a table fallback chain (the configured `brfTable`, then
+  `en-ueb-g1.ctb`, then `en-us-g1.ctb`) so that a missing/renamed table
   degrades instead of erroring; if the whole chain fails, announce the
   failure and keep the last result usable.
 
@@ -48,7 +48,7 @@ cells coming out of `louisHelper.translate` are BRF ASCII codepoints.
 
 The production-readiness audit caught an arithmetic error in the
 fallback: the original text claimed raw dot bytes decode as
-`chr(0x20 + cell)`. That is not the BRF character set — under that
+`chr(0x20 + cell)`. That is not the BRF character set: under that
 formula the letter h (dots 1-2-5 = 19) would render as `3`, corrupting
 every letter of a hypothetical dot-byte build's output while still
 reporting success.
@@ -64,6 +64,6 @@ no 6-dot BRF character and now raise instead of silently corrupting the
 export; the plugin announces that like any other translation failure.
 
 The case convention of a hypothetical dot-byte build is unknown (the
-bundled table spells letters `A`–`Z`); we follow the table verbatim.
-Real-braille-hardware verification of both conventions remains an owner
-TODO (STATUS.md).
+bundled table spells letters `A`-`Z`); we follow the table verbatim.
+Real-braille-hardware verification of both conventions remains a
+maintainer TODO (STATUS.md).

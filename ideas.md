@@ -6,7 +6,7 @@ Each entry says why it waits. Nothing here is promised.
 ## Product
 
 - **Add-on store submission.** The gates that matter are recorded in
-  `docs/STATUS.md` (store checklist). Waits on: 2–3 blind testers
+  `docs/STATUS.md` (store checklist). Waits on: 2-3 blind testers
   signing off on the reading experience, the repo going public, and a
   channel decision (NV Access marks the 2026.x API versions
   experimental, which pushes a 2026.2-tested submission to beta/dev).
@@ -16,8 +16,8 @@ Each entry says why it waits. Nothing here is promised.
   offline and store-policy-simple; a networked tier needs its own
   privacy story and validation.
 - **Handwriting and math OCR.** Nemeth output is the interesting half;
-  liblouis math tables are not there yet. Revisit when the braille-math
-  groundwork (tracked in the owner's research notes) matures.
+  liblouis math tables are not there yet. Revisit when the broader
+  braille-math groundwork matures.
 - **Continuous OCR mode.** Live re-capture of a region. LION exists for
   this unstructured; doing it structured is interesting but changes the
   add-on from on-demand to ambient, with real performance questions.
@@ -33,7 +33,7 @@ Each entry says why it waits. Nothing here is promised.
 - **Real-scan test corpus.** The property tests and five golden fixtures
   carry real capture geometry, but a larger corpus of messy real scans
   (forms, magazines, handwriting-adjacent prints) would harden the
-  heuristics and measure precision/recall honestly. v1.1 work.
+  heuristics and measure precision/recall for real. v1.1 work.
 - **Mutation testing for structurer/renderer.** Both use `match`
   statements, which mutmut 2.x cannot parse on Windows; mutmut 3.x needs
   `fork()` (WSL or Linux). The tooling path is recorded in
@@ -51,6 +51,6 @@ Each entry says why it waits. Nothing here is promised.
 
 ## Release engineering
 
-- **Remote CI.** Actions are disabled on the repo by owner decision (no
-  paid CI). The workflows are dormant in-repo; a self-hosted runner is
-  the zero-cost option if the owner wants remote enforcement back.
+- **Remote CI.** GitHub Actions are disabled on the repo (no paid CI).
+  The workflows are dormant in-repo; a self-hosted runner is the
+  zero-cost option if remote enforcement comes back.

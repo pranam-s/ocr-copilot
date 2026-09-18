@@ -1,10 +1,11 @@
 # Structured OCR Copilot for NVDA
 
-Read the screen with OCR and get **structure**, not a flat word stream.
+Read the screen with OCR and get structure back instead of a flat word
+stream.
 
 Press one gesture and this add-on captures the screen (or the foreground
-window) with NVDA's built-in Windows OCR, then reconstructs what the text
-*is*: headings, paragraphs, lists, and tables with cells in a real reading
+window) with NVDA's built-in Windows OCR, then reconstructs the text:
+headings, paragraphs, lists, and tables with cells in a real reading
 order. The result opens in browse mode, so you can navigate it with the
 keys you already know: H and the number keys for headings, T for tables,
 Ctrl+Alt+Arrows inside table cells. The dialog's Copy button copies the
@@ -19,7 +20,7 @@ Every free OCR add-on for NVDA (and NVDA's own NVDA+R) hands you a flat
 stream of recognized text. Columns get read in the wrong order (NVDA core
 issue #13478, open since 2022), headings are indistinguishable from body
 text, and tables come back as line soup. This add-on takes the same free
-Windows OCR engine but reconstructs document structure from the *geometry*
+Windows OCR engine but reconstructs document structure from the geometry
 of every recognized word: text heights become heading levels, aligned
 column starts become tables, row-major order becomes the reading order.
 It also exports BRF; nobody in the add-on store did that with OCR before
@@ -77,7 +78,7 @@ gesture ever lands on a documented core binding again.
 
 The result opens in a browse-mode window:
 
-- Headings appear as h1–h4; jump with H / Shift+H or 1–4.
+- Headings appear as h1-h4; jump with H / Shift+H or 1-4.
 - Tables are real tables: T / Shift+T to jump between them,
   Ctrl+Alt+Arrows to move cell by cell, and the column headers repeat in
   speech.
@@ -109,14 +110,14 @@ In NVDA's settings dialog, under "Structured OCR Copilot":
   tables when the add-on loads; an unknown name is logged and reset to
   the default.
 
-## Honest scope
+## Scope and limits
 
 - Structure is reconstructed with deterministic heuristics from OCR word
   boxes. Windows OCR gives no font names and no bold/italic information:
   only box geometry. Headings are detected by text height relative to the
   body and by ALL-CAPS lines; tables are detected from aligned column
   starts.
-- It shines on documents and pages (scanned pages, screenshots of
+- It works best on documents and pages (scanned pages, screenshots of
   articles, slides, forms). Dense application UIs (ribbon toolbars, file
   managers) produce noisier results (more tables, more warnings); the QA
   summary tells you when reconstruction looks uncertain.
@@ -168,10 +169,10 @@ The gesture defaults are pinned by a regression test against an inventory
 of documented NVDA core chords, so a future default cannot silently
 shadow a core command again.
 
-One honest caveat on the other side of the ledger: all of that is
-headless verification of the logic. The reading experience itself, judged
-by a blind user pressing NVDA+Shift+Control+R on real screens, is a
-recorded acceptance step that is still pending; the one live NVDA smoke
+One caveat: all of that is headless verification of the logic. The
+reading experience itself, judged by a blind user pressing
+NVDA+Shift+Control+R on real screens, has not been evaluated yet; the
+one live NVDA smoke
 run (a full-screen capture reconstructed into 52 blocks including 10
 tables) predates the latest fixes. `docs/STATUS.md` tracks exactly what
 is verified and what is not.
@@ -186,6 +187,6 @@ packages none of it.
 
 The workflow files under `.github/workflows/` (lint, types, tests with
 the coverage gate on both Linux and Windows, and an add-on build job) are
-disabled remotely by owner decision, so the gates in "Verification
+disabled on the remote repository, so the gates in "Verification
 status" were executed locally at the published HEAD rather than on a
 runner. A self-hosted runner is the zero-cost path if that ever changes.

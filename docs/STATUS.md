@@ -1,25 +1,25 @@
-# STATUS — honest state of the project
+# STATUS
 
-Latest entry: **2026-09-18 ~17:45 IST** (public-release readiness pass,
-see below). Earlier: 2026-09-16 ~23:45 IST (migration), 2026-09-14
-~05:50 IST (config-hardening pass). Verdict up front: **the add-on is
+Latest entry: **2026-09-18 ~17:45 IST** (public-release readiness, see
+below). Earlier: 2026-09-16 ~23:45 IST (migration), 2026-09-14
+~05:50 IST (config hardening). Verdict up front: **the add-on is
 release-ready by every gate that can be executed without a live NVDA
-session** — built, tested, documented, audited, and packaging-verified.
-The gesture/reading experience itself still needs the owner's real-NVDA
-acceptance pass, recorded as an owner action below.
+session**: built, tested, documented, audited, and packaging-verified.
+The gesture and reading experience still need a real-NVDA acceptance
+pass by the maintainer, recorded below.
 
-## Public-release readiness pass (2026-09-18)
+## Public-release readiness (2026-09-18)
 
-1. **Author metadata corrected (owner decision, 2026-09-18).** The
+1. **Author metadata corrected (maintainer decision, 2026-09-18).** The
    author string "Pranam Bhat" matched neither the git history nor the
-   owner; "Pranam Srivastava" now appears in `buildVars.py`
+   actual author; "Pranam Srivastava" now appears in `buildVars.py`
    (`addon_author`), `pyproject.toml` (maintainers) and `docs/PRD.md`.
    The add-on was rebuilt and the generated `manifest.ini` verified to
    carry the corrected name.
 2. **Dev dependencies refreshed** (`uv lock --upgrade`): ruff 0.16.8,
    coverage 7.16.1 (plus transitive ast-serialize 0.11.2). The add-on
-   has zero runtime dependencies — it runs on NVDA's embedded CPython
-   3.13 — so nothing here affects NVDA compatibility; the supported
+   has zero runtime dependencies (it runs on NVDA's embedded CPython
+   3.13), so nothing here affects NVDA compatibility; the supported
    floor stays NVDA 2026.1 (developed and spike-validated there, tested
    on 2026.2). Full suite, ruff and mypy re-run green on the new
    resolution.
@@ -37,14 +37,14 @@ acceptance pass, recorded as an owner action below.
    `structuredOCR-0.1.1.nvda-addon`: all four modules SHA-256-identical
    to the working tree, manifest carries the corrected author and
    `pranam-s/ocr-copilot` URLs, and the archive contains only the plugin
-   sources, manifest, readme docs and stylesheet — no private files.
+   sources, manifest, readme docs and stylesheet; no private files.
    Build outputs deleted after verification (rebuildable).
-6. **Installation discrepancy found, honestly recorded.** The add-on is
+6. **Installation discrepancy found and recorded.** The add-on is
    *not currently present* in `%APPDATA%\nvda\addons` on the dev machine
    (verified 2026-09-18; only unrelated add-ons are installed). The
    2026-09-14 "extracted over the installed copy" state no longer holds.
-   Re-installing into the owner's running screen reader is the owner's
-   call, not an agent action: build with `uv run scons`, open the
+   Re-installing into the running screen reader is the maintainer's
+   call: build with `uv run scons`, open the
    artifact, restart NVDA, then do the acceptance pass below.
 7. **Store-readiness checklist** run against the live NV Access docs
    (see the next section).
@@ -63,26 +63,25 @@ the metadata schema (`docs/design/jsonMetadata.md`), both fetched
 | `minimumNVDAVersion`/`lastTestedNVDAVersion` valid API versions | `2026.1.0` / `2026.2.0`, both listed in `nvdaAPIVersions.json` | Pass, with a catch (next row) |
 | Channel: tested-against-experimental API versions must be `beta`/`dev` | Both 2026.x entries are marked `"experimental": true` in the official JSON; manifest has `updateChannel = None` | **Open decision**: at submission, either set channel beta/dev or wait until NV Access finalizes the 2026.x API entries |
 | All URLs https and correct | `url`/`sourceURL` = `https://github.com/pranam-s/ocr-copilot` in manifest and pyproject | Pass |
-| Source URL lets reviewers inspect the code | Repo is currently **private** | **Blocked until the repo goes public** (owner action) |
+| Source URL lets reviewers inspect the code | Repo is currently **private** | **Blocked until the repo goes public** (maintainer action) |
 | License field + licenseURL | `GPL version 3 or later` + gnu.org URL; `COPYING.txt` is GPLv3; pyproject/readme consistent | Pass. NVDA is GPLv2 or later, so a GPLv3-or-later add-on is a compatible combination; no license change made or recommended |
 | Manifest completeness (summary, description, author, changelog, docFileName) | All present; translated-manifest template in place | Pass |
 | VirusTotal scan | Submission-time process | N/A locally |
 
-## Migration pass (2026-09-16)
+## Migration (2026-09-16)
 
 The repository moved to GitHub as the private repo
-[`pranam-s/ocr-copilot`](https://github.com/pranam-s/ocr-copilot) (owner
-authorized the push; nothing public).
+[`pranam-s/ocr-copilot`](https://github.com/pranam-s/ocr-copilot) (the
+push was authorized; the repo stayed private).
 
 1. The addon/packaging URLs in `buildVars.py` and `pyproject.toml` were
    corrected from the old `pranam-b` placeholder to `pranam-s/ocr-copilot`.
    The metadata author string ("Pranam Bhat") was initially left untouched
-   pending the owner's choice of display name; the owner decided on
+   pending the choice of display name; the decision came on
    2026-09-18 and "Pranam Srivastava" now appears everywhere
    (`buildVars.py`, `pyproject.toml`, `docs/PRD.md`).
-2. **GitHub Actions is disabled on the repository by owner decision**
-   (zero paid CI: the account is billing-blocked and the owner declined
-   spend). The workflow files stay in the repo dormant; every quality
+2. **GitHub Actions is disabled on the repository** (zero paid CI). The
+   workflow files stay in the repo dormant; every quality
    gate was re-verified by local execution at the pushed HEAD (see the
    fresh stamp in EVALUATION.md). A self-hosted runner is the zero-cost
    remote option if that ever changes.
@@ -91,26 +90,26 @@ authorized the push; nothing public).
    `.ruff_cache/`), SCons build outputs (`.sconsign.dblite`, generated
    `addon/manifest.ini`, `spike/manifest.ini`, `addon/doc/`), the
    bytecode caches, and the `structuredOCR-0.1.1.nvda-addon` artifact
-   (rebuildable with `uv run scons`; the deployed copy in the owner's
-   NVDA is untouched). `.venv/` stays local (ignored; recreated by
-   `uv sync`).
+   (rebuildable with `uv run scons`; the deployed copy in the
+   maintainer's NVDA is untouched). `.venv/` stays local (ignored;
+   recreated by `uv sync`).
 
-## Hardening pass (2026-09-14)
+## Hardening (2026-09-14)
 
-Inventory P1 #22 closed: **`brfTable` is validated at config load and
-per-table export skips are logged.**
+The **`brfTable` setting is validated at config load and per-table
+export skips are logged.**
 
 1. At plugin load the configured `brfTable` is checked against the
    installed liblouis table set (`brailleTables.listTables()`). An
    unknown value logs a warning and the setting is reset to the default
    (`en-ueb-g1.ctb`), mirroring how NVDA itself treats a bad config
-   value (log + safe default) — an invalid table can no longer fall
+   value (log + safe default), so an invalid table can no longer fall
    through the export chain silently. If the installed set cannot be
    enumerated, validation degrades to a logged warning and leaves the
    value alone; the export-time fallback chain still protects the user.
 2. `brf.translate_to_brf`/`document_to_brf` gained an injectable
-   `on_table_skip(table, exception)` callback — a callback precisely so
-   the pure module never imports NVDA logging — and the plugin wires it
+   `on_table_skip(table, exception)` callback (a callback precisely so
+   the pure module never imports NVDA logging), and the plugin wires it
    to `log.warning`, so every table skipped while walking the chain is
    logged with which table and why.
 
@@ -118,21 +117,21 @@ per-table export skips are logged.**
 match-statement partial branches remain the only residue). The
 `.nvda-addon` artifact was rebuilt with these changes (2026-09-14) and
 extracted over the installed copy in
-`%APPDATA%\nvda\addons\structuredOCR` — all four modules verified
+`%APPDATA%\nvda\addons\structuredOCR`, all four modules verified
 byte-identical to the repo afterwards; takes effect at the next NVDA
 restart. Gesture/config smoke testing in a live NVDA session has not
-been repeated for this pass.
+been repeated since these changes.
 
-## Finalization pass (2026-09-12)
+## Finalization (2026-09-12)
 
-A publication-readiness pass (hostile code re-read, live-PyPI dependency
+A publication review (hostile code re-read, live-PyPI dependency
 check, docs claim verification, build/deploy match) found and fixed two
 real defects:
 
 1. **Renderer: an outdented first list item corrupted the HTML tree.**
    List nesting was baselined on the *shallowest* item, so when the first
    item was indented deeper than a later one, the recursion emitted a
-   sublist with no parent `<li>` — stray `</li>`s and later items
+   sublist with no parent `<li>`: stray `</li>`s and later items
    rendered *outside* the list (reproduced before the fix). Nesting now
    baselines on the first item; regression test added.
 2. **Plugin: exceptions could escape the OCR result callback.**
@@ -141,7 +140,7 @@ real defects:
    have propagated into NVDA and could abort it. The presentation body is
    now wrapped, logged and announced; failure-path test added.
 
-Also verified this pass: all eight dev dependencies match live PyPI
+Also verified then: all eight dev dependencies match live PyPI
 latest (`uv lock --upgrade` moves nothing across all 28 locked packages);
 `uv run scons` rebuilds `structuredOCR-0.1.1.nvda-addon` with all four
 modules byte-identical to the repo; the artifact was extracted over the
@@ -151,7 +150,7 @@ gestures resolve, config spec registers). **Then 135 tests, 99.8% branch
 coverage, 0 missed lines** (the two match-statement partial branches
 remain the only residue). Docs were reconciled to these numbers.
 
-## Production-readiness pass (2026-09-09)
+## Production-readiness audit (2026-09-09)
 
 A full audit (deps, code review, NVDA API re-check, tests, CI, docs)
 found and fixed four real defects before any release:
@@ -162,9 +161,9 @@ found and fixed four real defects before any release:
    decode now uses the verbatim dots→character table from liblouis's
    `en-us-brf.dis` (bundled with NVDA), and a unit test re-parses the
    installed `.dis` file and asserts identity row for row. ADR-0003
-   amended. Note honestly: no real build has ever been observed
-   returning dot bytes — the fallback is now *correct*, but both
-   conventions remain unverified on braille hardware (owner TODO).
+   amended. Note: no real build has ever been observed
+   returning dot bytes; the fallback is now correct, but both
+   conventions remain unverified on braille hardware (maintainer TODO).
 2. **The `<title>` leaked into every browse-mode result.** Measured
    nh3 defaults: wrapper tags (html/head/meta/title/body, doctype) are
    stripped *but their inner text is kept*, so the full-document
@@ -184,32 +183,33 @@ removed rather than fake-covered; CI was consolidated into
 `.github/workflows/ci.yml` with Ubuntu lint/types/tests+coverage, the
 same coverage gate on `windows-latest`, and a Windows `scons` build
 job uploading the artifact; `build_addon.yml` is now release-only.
-**Correction (2026-09-11, AR-001):** this pass originally recorded
+**Correction (2026-09-11, AR-001):** the 2026-09-09 audit originally
+recorded
 "`uv lock --upgrade` re-resolved identical pins (deps were already at
-latest)". That was false — the `==` pins made the command a no-op and
+latest)". That was false: the `==` pins made the command a no-op and
 all eight pins were in fact stale; see EVALUATION.md for the corrected
 record. The real upgrade (2026-09-11) moved all eight, including the
 pytest 9 and mypy 2 majors, with the suite green before and after.
 The rebuilt `structuredOCR-0.1.1.nvda-addon` has been extracted over
-the installed copy in `%APPDATA%\nvda\addons\structuredOCR` — it takes
+the installed copy in `%APPDATA%\nvda\addons\structuredOCR`; it takes
 effect at the next NVDA restart.
 
-## Adversarial-review pass (2026-09-11)
+## Adversarial-review fixes (2026-09-11)
 
-An independent adversarial review (`docs/ADVERSARIAL-REVIEW.md`, 14
-findings, no P0) was fixed in priority order:
+An independent adversarial review (`docs/ADVERSARIAL-REVIEW.md`; 14
+findings, no P0) produced the following fixes, in priority order:
 
 1. **AR-003 (P1): the 0.1.0 default gestures shadowed four live NVDA
    2026.2 core commands** (NVDA+Shift+R "Set row headers" in Word and
    Excel, +W "Toggle the magnifier", +O laptop "Report current object",
-   +B "Report battery status") — a GlobalPlugin script outranks global
+   +B "Report battery status"); a GlobalPlugin script outranks global
    commands, so installing the add-on silently removed them. Every
    default moved to the verified-free NVDA+Shift+Control layer, same
    letters (ADR-0006); a regression test pins defaults against the
    documented core-chord inventory extracted from the installed NVDA.
    The old readme note disclosed only R and misdescribed it as an
-   Excel-only "read-only cells" toggle; the readme now tells the real
-   story. Version 0.1.1.
+   Excel-only "read-only cells" toggle; the readme now documents all
+   four. Version 0.1.1.
 2. **AR-001/AR-002 (P1/P2): the falsified dependency-audit record was
    corrected** (see EVALUATION.md) and the real upgrade applied with
    `>=` ranges: scons 4.11.1, Markdown 3.10.3, pytest 9.1.1,
@@ -221,10 +221,11 @@ findings, no P0) was fixed in priority order:
    suspicious mutants; EVALUATION.md); structurer/renderer await
    mutmut 3.x on WSL/Linux CI because mutmut 2.x cannot parse `match`
    on Windows (verified).
-3. **P3 wave**: `addonHandler.initTranslation()` added per the current
+3. **The remaining P3 findings**: `addonHandler.initTranslation()` added
+   per the current
    developer guide (AR-005); the browseableMessage version-history claim
    corrected (AR-006: HTML browseableMessage is 2016.2, copy/close
-   buttons 2024.2, nh3-by-default 2025.1 — the 2026.1 floor is what the
+   buttons 2024.2, nh3-by-default 2025.1; the 2026.1 floor is what the
    add-on was developed and spike-validated against); the dead
    `unitTests.yml` CI pointer and the "fallback is logged" misstatement
    fixed (AR-007/AR-008); dead fixture and dead probe constant removed,
@@ -250,13 +251,13 @@ findings, no P0) was fixed in priority order:
   body-height-relative heading/paragraph/list/table heuristics →
   Document + linearized reading order + QA summary. **146 tests pass**
   (unit + golden fixtures + hypothesis property tests); **99.8% branch
-  coverage, 0 missed lines** — the only residue is two
+  coverage, 0 missed lines**; the only residue is two
   match-statement exhaustiveness artifacts (the fall-through of the
   last `case` arm of an exhaustive union; unreachable by construction,
   listed in EVALUATION.md). Measured with `uv run pytest --cov
   --cov-branch`; CI gates the same suite at `--cov-fail-under=90`.
 - **Presentation**: browse-mode HTML (fragment payload, ADR-0005) with
-  h1–h4, nested semantic lists, tables with `th scope="col"`. All text
+  h1-h4, nested semantic lists, tables with `th scope="col"`. All text
   escaped by the renderer; nh3 verified as pass-through for everything
   the fragment emits.
 - **BRF export**: clipboard and file, with runtime cell-encoding
@@ -272,7 +273,7 @@ findings, no P0) was fixed in priority order:
 - **Packaging**: `uv run scons` produces `structuredOCR-0.1.1.nvda-addon`
   (bytecode excluded). Rebuilt 2026-09-12 with the finalization fixes and
   extracted over the installed copy in
-  `%APPDATA%\nvda\addons\structuredOCR` — all four modules verified
+  `%APPDATA%\nvda\addons\structuredOCR`, all four modules verified
   byte-identical to the repo afterwards. (2026-09-18 correction: that
   installed copy is no longer present in `%APPDATA%\nvda\addons`; the
   readiness pass above records the re-verification of a fresh build
@@ -282,7 +283,7 @@ findings, no P0) was fixed in priority order:
 - **Live smoke test: PASS** (`spike/smoke_report.txt`): a temporary
   probe add-on invoked the real plugin in NVDA 2026.2; a full-screen
   OCR produced 502 words reconstructed into 52 blocks (10 tables, 1
-  heading, 1 list block), 5 KB of HTML, and honest QA warnings. The
+  heading, 1 list block), 5 KB of HTML, and QA warnings. The
   probe has been removed. Note: that smoke run predates the audit
   fixes; the gestures should be re-tried after an NVDA restart.
 - **Toolchain**: uv-managed (no system Python touched); ruff and mypy
@@ -291,7 +292,7 @@ findings, no P0) was fixed in priority order:
   (lint, types, tests+coverage on Ubuntu and Windows, Windows artifact
   build); `.github/workflows/build_addon.yml` builds and publishes
   releases on tags. Both YAML files validated by parse; action refs
-  verified current. **Disabled remotely by owner decision** (2026-09-16,
+  verified current. **Disabled remotely by maintainer decision** (2026-09-16,
   no paid Actions); the steps were verified by local execution instead.
 
 ## Known limits (also in readme and ARCHITECTURE)
@@ -308,16 +309,16 @@ findings, no P0) was fixed in priority order:
   module deliberately has no gettext plumbing); the plugin's own
   messages go through `_`.
 
-## Honest gaps / owner TODOs
+## Open gaps and pending items
 
-1. **Real-NVDA acceptance pass (owner action, still pending).** The
+1. **Real-NVDA acceptance pass (still pending).** The
    pipeline is smoke-tested programmatically; nobody has pressed
    NVDA+Shift+Control+R as a user and judged the reading experience.
    The recorded install is also gone from `%APPDATA%\nvda\addons` (see
    the readiness pass above), so the sequence is: `uv run scons`, open
    the artifact, confirm the install, restart NVDA, press the gestures.
-   Then 2–3 blind testers do the same before any public announcement.
-2. **Store submission not started** — add-on-datastore issue form,
+   Then 2-3 blind testers do the same before any public announcement.
+2. **Store submission not started**: add-on-datastore issue form,
    first-publisher approval can take up to 2 weeks. The repository URL
    (`https://github.com/pranam-s/ocr-copilot`, corrected from the
    `pranam-b` placeholder during the 2026-09-16 migration) is consistent
@@ -331,8 +332,8 @@ findings, no P0) was fixed in priority order:
    conventions (see above).
 4. Property-test corpus is synthetic + one real capture's geometry; a
    larger corpus of real scans would harden the heuristics (v1.1 work).
-5. Remote CI does not exist (GitHub Actions is disabled on the private
-   repo by owner decision, 2026-09-16); the gates run locally instead.
+5. Remote CI does not exist (GitHub Actions has been disabled on the
+   private repo since 2026-09-16); the gates run locally instead.
    The zero-cost remote option is a self-hosted runner.
 
 ## How to verify my claims
@@ -344,5 +345,5 @@ uv run scons                                                  # builds artifact
 uv run --group mutation mutmut run                            # BRF mutation score
 ```
 NVDA smoke evidence: `spike/smoke_report.txt`; spike evidence:
-`spike/report.txt`. The add-on is installed — restart NVDA, press
-NVDA+Shift+Control+R and read.
+`spike/report.txt`. Install a fresh build (see the readiness section
+above), restart NVDA, press NVDA+Shift+Control+R and read.

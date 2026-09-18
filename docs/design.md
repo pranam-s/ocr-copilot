@@ -1,9 +1,9 @@
-# Design — structuredOCR (ocr-copilot)
+# Design: structuredOCR (ocr-copilot)
 
 structuredOCR is an NVDA add-on that turns a screen region OCR'd by Windows
-OCR into *structure* — headings, paragraphs, lists, tables in true reading
-order — presented in NVDA's browse mode as semantic HTML, with optional BRF
-(braille-ready format) export to clipboard or file, and an honest QA summary
+OCR into structure (headings, paragraphs, lists, tables in true reading
+order), presented in NVDA's browse mode as semantic HTML, with optional BRF
+(braille-ready format) export to clipboard or file, and a QA summary
 spoken after every capture. The problem it solves: OCR output is a stream of
 word boxes, and a blind user reading a screenshot or a photographed page gets
 word salad unless something reconstructs the document. This document is the
@@ -23,20 +23,20 @@ addon/globalPlugins/structuredOCR/
     brf.py         PURE core + lazy louisHelper import: text -> BRF
 ```
 
-Everything testable is pure Python with **zero NVDA imports**; the glue module
+Everything testable is pure Python with zero NVDA imports; the glue module
 is thin and is exercised through fake NVDA modules in tests
 (`tests/conftest.py`). This is what lets 146 tests run headless on any
-OS while the add-on's only real platform is Windows — the workflow files run
+OS while the add-on's only real platform is Windows. The workflow files run
 the full suite
 plus the coverage gate on Ubuntu, then repeat it and build the
 `.nvda-addon` on `windows-latest` (dormant since 2026-09-16: Actions are
-disabled on the repo by owner decision, gates verified locally). The trade-off is named: the glue module
+disabled on the repo, gates verified locally). The trade-off is named: the glue module
 gets explicit, named mypy relaxations because NVDA ships no type stubs; the
 pure modules are held to strict.
 
-Python itself is a fenced exception to the owner's no-Python rule (ADR-0002):
-NVDA's embedded CPython 3.13 runtime *is* the platform this product targets,
-so the footprint is contained — uv-managed toolchain only, no system Python,
+Python itself is a fenced, documented exception (ADR-0002):
+NVDA's embedded CPython 3.13 runtime is the platform this product targets,
+so the footprint is contained: uv-managed toolchain only, no system Python,
 and the pure-module surface kept minimal.
 
 ## Data flow
@@ -60,73 +60,73 @@ the glue module.
 
 The design question: with no ground truth per capture, every threshold must
 survive different resolutions, zoom levels and DPI scaling. The answer
-(ADR-0004): **every threshold is a multiple of the body text height** — the
-median word height of the capture — never a pixel count, and all of them live
+(ADR-0004): **every threshold is a multiple of the body text height** (the
+median word height of the capture), never a pixel count, and all of them live
 in one frozen `Tuning` dataclass (one-line comments; `build_document` accepts
 a `Tuning` override so tests can exercise extremes). Two calibration bugs the
 suite caught shaped the final rules (both recorded in the ADR): prose lines
-became phantom tables until a word start only counted as a *column start*
+became phantom tables until a word start only counted as a column start
 when the gap before it was ≥0.8 body heights (ordinary word spaces are
-0.2–0.4); and taller table-header rows tripped the heading check and vetoed
-table detection until heading candidacy stopped vetoing *table starts*.
+0.2-0.4); and taller table-header rows tripped the heading check and vetoed
+table detection until heading candidacy stopped vetoing table starts.
 
 The pipeline, in order:
 
-1. **Noise filter** — empty text, zero-sized boxes, words shorter than 0.3×
+1. **Noise filter**: empty text, zero-sized boxes, words shorter than 0.3×
    body height (OCR debris such as stray underscores).
-2. **Line clustering** — words sorted by vertical center join a line on ≥50%
+2. **Line clustering**: words sorted by vertical center join a line on ≥50%
    overlap of the smaller height, and only when their height is within 2× of
    the line's median (keeps a 28 px title from absorbing an 11 px caption
    that happens to overlap).
-3. **Body height** — median word height; the unit everything else is
+3. **Body height**: median word height; the unit everything else is
    measured in.
 4. **Single pass carving the line stream**, in priority order:
    - *Tables*: two consecutive lines sharing ≥2 column starts; runs extend
      while alignment holds, gaps stay table-sized, and no heading/list line
      appears. Cells assign to column centers clustered from all runs' starts;
      a first row taller than 1.1× body height becomes the header row.
-   - *Lists*: consecutive lines whose first token is *exactly* a marker
+   - *Lists*: consecutive lines whose first token is exactly a marker
      (`-`, `•`, `1.`, `a)`, `(iv)`). Capital-letter enumerators (`A.`) are
-     ambiguous and only count when a sibling marker is unambiguous — a lone
-     "I. M. Pei…" stays a paragraph.
+     ambiguous and only count when a sibling marker is unambiguous (a lone
+     "I. M. Pei…" stays a paragraph).
    - *Headings*: height ≥1.25× body, or ALL-CAPS ≤10 words / 60 chars;
      levels ranked globally by height (1 = biggest), capped at h4.
    - *Paragraphs*: small vertical gaps (≤0.9× body) and similar left edges
      merge; hyphenation is repaired across lines and within one captured
      line.
-5. **Linearization** (`linearize`) — true reading order; table rows as
+5. **Linearization** (`linearize`): true reading order; table rows as
    `cell | cell`, which is what fixes NVDA #13478 for this output.
-6. **QA** (`summarize`) — counts plus warnings (no headings in a
+6. **QA** (`summarize`): counts plus warnings (no headings in a
    multi-paragraph page; empty table cells) spoken after the capture: the
    add-on tells the user when it is unsure instead of staying silent.
 
-Defaults are chosen so a misfire degrades gracefully toward paragraphs — no
-data loss. Known trade-offs, stated in the ADR and readme: ALL-CAPS body
+Defaults are chosen so a misfire degrades gracefully toward paragraphs
+instead of losing data. Known trade-offs, stated in the ADR and readme: ALL-CAPS body
 lines can read as headings; multi-column layouts read band-by-band; wrapped
 table cells split across rows; dense app UIs reconstruct noisier than
 documents.
 
 ## Presentation: a fragment, sanitized by the platform, escaped by us
 
-Browse mode shows `ui.browseableMessage(html, title=…, isHtml=True)` —
+Browse mode shows `ui.browseableMessage(html, title=…, isHtml=True)`,
 verified live in NVDA 2026.2 during the spike. Two decisions came from
 measured NVDA behaviour, not documentation:
 
-- **The payload is an HTML *fragment*** (ADR-0005): nh3's default allowlist
+- **The payload is an HTML fragment** (ADR-0005): nh3's default allowlist
   strips `html/head/body/title` wrapper tags *while keeping their inner text*
   (measured), so the original full-document payload began with a stray "OCR
-  result" line — the `<title>` leaking into the readable body. The builder
+  result" line: the `<title>` leaking into the readable body. The builder
   was removed; the dialog title goes through `browseableMessage(title=…)`.
 - **nh3 with no custom allowlist** (ADR-0001): NVDA's bundled sanitizer
-  preserves everything the fragment emits (h1–h6, table/tbody/th scope/tr/td,
-  ul/ol/li, p) — verified in the spike. The renderer additionally HTML-escapes
+  preserves everything the fragment emits (h1-h6, table/tbody/th scope/tr/td,
+  ul/ol/li, p), verified in the spike. The renderer additionally HTML-escapes
   all recognized text itself, so the sanitizer is defense-in-depth, never a
-  correctness dependency — OCR'd text is untrusted input by definition.
+  correctness dependency. OCR'd text is untrusted input by definition.
 
 Nested list indent levels (up to 3, distinguished by the structurer) render
-as real nested `<ul>/<ol>` — browse mode announces nesting from real nested
+as real nested `<ul>/<ol>`; browse mode announces nesting from real nested
 markup, so a flat list would silently drop structure the engine had found
-(audit-round fix).
+(fixed during the audit).
 
 ## BRF export: probing an unknowable convention (ADR-0003)
 
@@ -142,15 +142,15 @@ while walking the chain is logged via an injectable callback, so a bad
 or failing table can never fall through silently. The probe, both decodes,
 and the fallback paths are unit-tested against a fake `louisHelper`.
 
-The audit amended this ADR for the worst bug of the pass: the dot-byte
-fallback mapped `chr(0x20 + cell)`, which is **not** the BRF character set —
-dots 1-2-5 (the letter *h*) would have rendered as `3`. The decode now uses
+The audit amended this ADR for the worst bug it found: the dot-byte
+fallback mapped `chr(0x20 + cell)`, which is not the BRF character set:
+dots 1-2-5 (the letter h) would have rendered as `3`. The decode now uses
 the verbatim dots→character table from liblouis's `en-us-brf.dis` (bundled
 with NVDA), and a unit test re-parses the installed `.dis` file and asserts
-identity row for row. Stated honestly in the ADR and STATUS: no real build
+identity row for row. Recorded in the ADR and STATUS: no real build
 has ever been observed returning dot bytes, and neither convention has been
-verified on braille hardware — the fallback is now *correct by table*, not
-verified by device.
+verified on braille hardware; the fallback is correct by table but unverified
+on an actual device.
 
 ## Gestures, configuration and the capture seam
 
@@ -186,30 +186,31 @@ deliberate seam: `_resolve_rect` produces a rectangle, `_recognize` runs
 rendering, summarizing, export) consumes plain data. That seam is why the
 whole pipeline is testable headlessly with only the callback faked.
 
-## Testing posture and honest limits
+## Testing posture and limits
 
 146 tests, headless: 59 structurer (golden fixtures from real capture
-geometry plus hypothesis property tests — top-down block order, row-major
+geometry plus hypothesis property tests: top-down block order, row-major
 table cells, arbitrary text survives HTML escaping, and adapter
 robustness: garbage OCR dicts never raise and every output token is an
 input token), 38 plugin-glue (against fake NVDA modules, including
 clipboard-refusal and write-failure announcements, callback exception
 containment, and the brfTable validation at plugin load), 30 brf (including
-decode properties over arbitrary cell sequences), 19 renderer. Coverage (branch mode): **99.8% total,
-0 missed statements** — the only residue is two partial branches that are
+decode properties over arbitrary cell sequences), 19 renderer. Coverage
+(branch mode): **99.8% total,
+0 missed statements**; the only residue is two partial branches that are
 the same compiler artifact (the fall-through of the last `case` arm of a `match`
 over an exhaustive union; unreachable by construction, reported rather than
 fake-covered with a dead arm). CI gates the same command at
 `--cov-fail-under=90` on both Ubuntu and Windows and builds the add-on
 artifact; `ruff` and `mypy` (strict on pure modules) pass.
 
-What is *not* claimed: real-hardware braille output untested (no display in
+What is not claimed: real-hardware braille output untested (no display in
 the loop); the live NVDA smoke run (502 words → 52 blocks incl. 10 tables,
-5 KB HTML, honest QA warnings — `spike/smoke_report.txt`) predates the audit
+5 KB HTML, QA warnings, `spike/smoke_report.txt`) predates the audit
 fixes, so gestures should be re-tried after the rebuilt add-on is loaded at
-next NVDA restart; GitHub Actions is disabled on the repo by owner decision
-(no paid CI), so the gates were verified by local execution at the pushed
-HEAD; heuristics remain heuristics —
+next NVDA restart; GitHub Actions is disabled on the repo (no paid CI),
+so the gates were verified by local execution at the pushed
+HEAD; heuristics remain heuristics, and
 the QA summary warns when a capture looks unreliable. The 0.1.0 default
 gestures shadowed four core NVDA 2026.2 commands (row headers, magnifier,
 report object, battery status); 0.1.1 moves them to the NVDA+Shift+Control

@@ -11,7 +11,7 @@ The renderer produced a complete HTML document
 (`<!DOCTYPE html><html><head>…<title>…</title></head><body>…`) and the
 plugin passed it to `ui.browseableMessage(..., isHtml=True)`. The spike
 (ADR-0001) had verified that nh3 preserves the *content* tags we emit
-(h1–h6, table structures, lists, p) but never checked the *wrapper*
+(h1-h6, table structures, lists, p) but never checked the *wrapper*
 tags. Measuring nh3's defaults directly shows:
 
 - `html`, `head`, `meta`, `title`, `body` and the doctype are NOT in the
