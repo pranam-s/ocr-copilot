@@ -63,5 +63,6 @@ uv run mypy                                            # types
 ## Commit style
 
 Conventional commits (`feat:`, `fix:`, `docs:`, `chore:`, `test:`),
-present tense, one logical change per commit. The repo history is the
-audit trail for the overnight build.
+present tense, one logical change per commit. The history is the audit
+trail: docs that describe behavior change in the same commit as the
+behavior.
