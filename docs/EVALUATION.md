@@ -3,9 +3,11 @@
 Measured: 2026-09-09 ~01:45 IST (initial), 2026-09-11 ~03:50 IST
 (adversarial-review fixes, dependency upgrade), 2026-09-12 ~02:00
 IST (publication finalization: two hostile-review fixes, dependency
-freshness re-check, build/deploy match), and 2026-09-16 ~23:35 IST
-(migration stamp: full gates re-run at the pushed HEAD), on the owner's
-Windows 11 VM (uv-managed CPython 3.13.15, pytest 9.1.1,
+freshness re-check, build/deploy match), 2026-09-16 ~23:35 IST
+(migration stamp: full gates re-run at the pushed HEAD), and
+2026-09-18 ~17:30 IST (release-readiness stamp: gates re-run after the
+dependency refresh and the test fix, packaging re-verified), on the
+owner's Windows 11 machine (uv-managed CPython 3.13.15, pytest 9.1.1,
 hypothesis 6.168.0). Every number below is from an actual run of this
 repo; `docs/STATUS.md` is the session ledger, this file records how the
 project is evaluated and what the runs say.
@@ -20,6 +22,8 @@ imports and the NVDA-glue module is exercised through fake NVDA modules
 **Result: 146 tests, all passing in ~8 s** (the hypothesis property
 runs dominate; unit tests alone stay ~1 s). Re-run at the pushed HEAD
 on 2026-09-16: 146 passed, same coverage numbers as the table below.
+Re-run 2026-09-18 after the dev-dependency refresh and the
+probe-property strategy fix: 146 passed three consecutive times.
 
 | File | Tests | What is actually asserted |
 |---|---|---|
@@ -58,12 +62,14 @@ the arc is unreachable by construction; adding a dead `case _:` arm to
 green the number would be worse than reporting it. Every reachable line
 and branch in the package is covered.
 
-## Static gates (re-run 2026-09-16 at the pushed HEAD; before that 2026-09-12 after the finalization fixes)
+## Static gates (re-run 2026-09-18 after the dependency refresh and the test fix; before that 2026-09-16 at the pushed HEAD)
 
-The 2026-09-16 re-run (after the URL corrections and doc freshening,
-before the push): ruff all checks passed, 13 files already formatted,
-mypy clean (no issues in 4 source files), and the full suite passed
-with the coverage table above (146 tests, 99.8% branch, gate at 90%).
+The 2026-09-18 re-run: ruff 0.16.8 all checks passed, 13 files already
+formatted, mypy clean (no issues in 4 source files), and the full suite
+passed three consecutive times with the coverage table above (146
+tests, 99.8% branch, gate at 90%). The 2026-09-16 run before it
+(after the URL corrections and doc freshening, before the push) was
+identical on the then-current tool versions.
 
 | Gate | Command | Result |
 |---|---|---|
@@ -71,8 +77,8 @@ with the coverage table above (146 tests, 99.8% branch, gate at 90%).
 | Format | `uv run ruff format --check .` | all files already formatted |
 | Types | `uv run mypy` (strict on the pure modules; named relaxations on the NVDA-boundary module) | Success: no issues in 4 source files (mypy 2.3.1) |
 | Mutation | `uv run --group mutation mutmut run` (brf.py) | 186 mutants: 183 equivalent-to-killed (98.4%) — details in "Mutation testing" below |
-| Dependency freshness | `uv lock --upgrade` (2026-09-12) | moved nothing: all 28 locked packages already at live-PyPI latest (scons 4.11.1, Markdown 3.10.3, pytest 9.1.1, pytest-cov 7.1.0, hypothesis 6.168.0, coverage 7.16.0, ruff 0.16.7, mypy 2.3.1; mutmut pinned `<3` for native Windows, latest such release 2.5.1) |
-| Build/deploy match | `uv run scons` + zip compare (2026-09-12) | artifact modules byte-identical to repo; extracted over the installed NVDA copy |
+| Dependency freshness | `uv lock --upgrade` (2026-09-18) | moved three: ruff 0.16.7→**0.16.8**, coverage 7.16.0→**7.16.1**, ast-serialize 0.11.1→**0.11.2** (transitive); everything else already at live-PyPI latest (scons 4.11.1, Markdown 3.10.3, pytest 9.1.1, pytest-cov 7.1.0, hypothesis 6.168.0; mutmut pinned `<3` for native Windows, latest such release 2.5.1). The 2026-09-12 run had moved nothing |
+| Build/deploy match | `uv run scons` + zip compare (re-done 2026-09-18) | fresh artifact's four modules SHA-256-identical to the repo; manifest carries the corrected author/URLs; no private files in the archive. The 2026-09-12 artifact had been extracted over the installed NVDA copy, which is no longer present in `%APPDATA%\nvda\addons` (recorded in STATUS) |
 
 ## Mutation testing (brf.py, run 2026-09-11)
 
@@ -169,7 +175,11 @@ is verified locally instead, including the gettext-free Windows build.
   0.1.1 bundle (rebuilt 2026-09-12 with the rebind, corrected docs and
   finalization fixes)
   has been extracted over the installed add-on and verified
-  byte-identical module-for-module.
+  byte-identical module-for-module. Re-verified 2026-09-18 on a fresh
+  build (four modules SHA-256-identical, corrected author in the
+  manifest, no private files in the archive); the previously recorded
+  install in `%APPDATA%\nvda\addons` no longer exists on this machine,
+  so re-install + restart is part of the pending owner acceptance pass.
 
 ## What this evaluation does not claim
 

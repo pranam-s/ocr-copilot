@@ -2,6 +2,8 @@
 
 ## 0.1.1 (unreleased)
 
+- Corrected the author metadata (the packaged manifest, the add-on
+  store entry and this repository now credit the right name).
 - Hardened: the **Braille table** setting is now validated when NVDA
   loads the add-on. A value that is not an installed liblouis table is
   logged as a warning and reset to the default (`en-ueb-g1.ctb`),
