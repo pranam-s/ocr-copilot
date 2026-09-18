@@ -29,7 +29,7 @@ addon_info = AddonInfo(
 		"(row headers, magnifier, report object, battery status). Remaps "
 		"made in Input Gestures are kept."
 	),
-	addon_author="Pranam Bhat",
+	addon_author="Pranam Srivastava",
 	addon_url="https://github.com/pranam-s/ocr-copilot",
 	addon_sourceURL="https://github.com/pranam-s/ocr-copilot",
 	addon_docFileName="readme.html",

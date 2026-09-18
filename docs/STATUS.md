@@ -14,8 +14,10 @@ authorized the push; nothing public).
 
 1. The addon/packaging URLs in `buildVars.py` and `pyproject.toml` were
    corrected from the old `pranam-b` placeholder to `pranam-s/ocr-copilot`.
-   The metadata author string ("Pranam Bhat") was left untouched pending
-   the owner's confirmation of the display name to publish under.
+   The metadata author string ("Pranam Bhat") was initially left untouched
+   pending the owner's choice of display name; the owner decided on
+   2026-09-18 and "Pranam Srivastava" now appears everywhere
+   (`buildVars.py`, `pyproject.toml`, `docs/PRD.md`).
 2. **GitHub Actions is disabled on the repository by owner decision**
    (zero paid CI: the account is billing-blocked and the owner declined
    spend). The workflow files stay in the repo dormant; every quality

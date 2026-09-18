@@ -1,7 +1,7 @@
 # PRD — Structured OCR Copilot (structuredOCR) v0.1
 
 Date: 2026-09-09 (overnight build). Status: shipped v0.1.0, uncommitted to
-the add-on store. Owner: Pranam Bhat (NVDA user, sole maintainer).
+the add-on store. Owner: Pranam Srivastava (NVDA user, sole maintainer).
 
 ## Problem
 
