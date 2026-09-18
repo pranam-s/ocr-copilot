@@ -3,7 +3,7 @@
 from pathlib import Path
 
 import pytest
-from hypothesis import given, settings
+from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 from structuredOCR import brf
 from structuredOCR.structurer import Document, Paragraph
@@ -251,4 +251,10 @@ class TestBrfDecodeProperties:
 	@settings(max_examples=50, deadline=None)
 	@given(cells=st.lists(st.integers(min_value=0, max_value=255), min_size=0, max_size=3))
 	def test_probe_defaults_to_dots_byte_on_any_non_single_cell(self, cells):
+		# The strategy's only input outside the property's domain is the
+		# probe match itself, [104]: a one-cell "h" classifies as
+		# brf_ascii (exhaustively covered by
+		# test_probe_detects_brf_ascii_only_for_h). Everything else must
+		# default conservatively to dots_byte.
+		assume(cells != [brf._BRF_ASCII_H])
 		assert brf.detect_cell_encoding(cells) == brf.ENCODING_DOTS_BYTE
