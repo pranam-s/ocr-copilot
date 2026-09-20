@@ -345,3 +345,20 @@ uv run --group mutation mutmut run                            # BRF mutation sco
 NVDA smoke evidence: `spike/smoke_report.txt`; spike evidence:
 `spike/report.txt`. Install a fresh build (see the readiness section
 above), restart NVDA, press NVDA+Shift+Control+R and read.
+
+## Release engineering pass (2026-09-20)
+
+- **Baseline re-verified at as-found HEAD** (`5f3346c`): 146 tests
+  passed, 99.8% branch coverage / 0 missed lines, ruff + formatter +
+  mypy clean, `uv run scons` builds `structuredOCR-0.1.1.nvda-addon`
+  with a complete manifest and docs. Matches the recorded numbers.
+- **Artifact integrity checked**: the `.nvda-addon` zip contains the
+  manifest (0.1.1, API 2026.1.0/2026.2.0, corrected author), all four
+  plugin modules, and `doc/en`.
+- **Dependency audit**: pip-audit over the full locked environment
+  (build+test+lint+mutation groups): no known vulnerabilities.
+- **Release stamped**: `changelog.md` 0.1.1 loses its "(unreleased)"
+  marker (2026-09-20), notes in `releases/NOTES-0.1.1.md`, README
+  Install section points at the tag/notes convention. The store
+  checklist above stays authoritative; its two open items (repo
+  visibility, update channel) remain the owner's.

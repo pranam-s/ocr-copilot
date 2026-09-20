@@ -128,8 +128,10 @@ In NVDA's settings dialog, under "Structured OCR Copilot":
 
 ## Install
 
-No releases are published yet, so build the artifact from source (see
-the next section). Then:
+No store submission has happened yet, so build the artifact from source
+(see the next section). Releases are tagged in this repository
+(`v0.1.1`, ...) with notes under `releases/`; the store checklist and its
+two open items are in `docs/STATUS.md`. Then:
 
 1. Open the built `structuredOCR-<version>.nvda-addon` (or press Enter
    on it) and confirm the add-on installation.

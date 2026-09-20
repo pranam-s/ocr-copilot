@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.1 (unreleased)
+## 0.1.1 (2026-09-20)
 
 - Corrected the author metadata (the packaged manifest, the add-on
   store entry and this repository now credit the right name).
