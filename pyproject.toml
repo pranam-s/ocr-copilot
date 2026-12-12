@@ -139,6 +139,8 @@ module = [
 	"addonHandler",
 	"brailleTables",
 	"gui",
+	"gui.settingsDialogs",
+	"gui.guiHelper",
 	"wx",
 	"logHandler",
 	"api",

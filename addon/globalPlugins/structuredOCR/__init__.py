@@ -24,6 +24,7 @@ import api
 import config
 import globalPluginHandler
 import gui
+import gui.settingsDialogs
 import screenBitmap
 import ui
 import wx
@@ -116,6 +117,61 @@ def _log_brf_table_skip(table: str, exc: Exception) -> None:
 	)
 
 
+class StructuredOCRSettingsPanel(gui.settingsDialogs.SettingsPanel):
+	"""Settings panel for the structuredOCR configuration section."""
+
+	title = _("Structured OCR Copilot")
+
+	# Display labels and config values for the region-mode choice, in order.
+	_REGION_MODES = ("auto", "screen", "window")
+	_REGION_LABELS = (_("Auto"), _("Screen"), _("Window"))
+
+	def makeSettings(self, sizer):
+		from gui.guiHelper import BoxSizerHelper
+
+		settingsSizerHelper = BoxSizerHelper(self, sizer=sizer)
+		region = str(config.conf["structuredOCR"]["regionMode"])
+		self._regionModeChoice = settingsSizerHelper.addLabeledControl(
+			_("Region mode:"),
+			wx.Choice,
+			choices=list(self._REGION_LABELS),
+		)
+		self._regionModeChoice.SetSelection(
+			self._REGION_MODES.index(region) if region in self._REGION_MODES else 0
+		)
+		self._autoCopyBrfCheckBox = wx.CheckBox(
+			self,
+			label=_("Also copy the BRF form of every result to the clipboard"),
+		)
+		self._autoCopyBrfCheckBox.SetValue(bool(config.conf["structuredOCR"]["autoCopyBrf"]))
+		settingsSizerHelper.addItem(self._autoCopyBrfCheckBox)
+		try:
+			import brailleTables
+
+			installed = [table.fileName for table in brailleTables.listTables()]
+		except Exception:
+			installed = []
+		currentTable = str(config.conf["structuredOCR"]["brfTable"])
+		self._brfTableChoices = installed if installed else [currentTable]
+		if currentTable not in self._brfTableChoices:
+			self._brfTableChoices = [currentTable, *self._brfTableChoices]
+		self._brfTableChoice = settingsSizerHelper.addLabeledControl(
+			_("Braille table for BRF export:"),
+			wx.Choice,
+			choices=list(self._brfTableChoices),
+		)
+		self._brfTableChoice.SetSelection(self._brfTableChoices.index(currentTable))
+
+	def onSave(self):
+		regionIndex = self._regionModeChoice.GetSelection()
+		if 0 <= regionIndex < len(self._REGION_MODES):
+			config.conf["structuredOCR"]["regionMode"] = self._REGION_MODES[regionIndex]
+		config.conf["structuredOCR"]["autoCopyBrf"] = bool(self._autoCopyBrfCheckBox.IsChecked())
+		tableIndex = self._brfTableChoice.GetSelection()
+		if 0 <= tableIndex < len(self._brfTableChoices):
+			config.conf["structuredOCR"]["brfTable"] = self._brfTableChoices[tableIndex]
+
+
 class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 	"""Adds structured-OCR gestures to NVDA."""
 
@@ -125,7 +181,15 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		super().__init__(*args, **kwargs)
 		_register_config()
 		_validate_brf_table()
+		if StructuredOCRSettingsPanel not in gui.settingsDialogs.NVDASettingsDialog.categoryClasses:
+			gui.settingsDialogs.NVDASettingsDialog.categoryClasses.append(StructuredOCRSettingsPanel)
 		self._last_document: structurer.Document | None = None
+
+	def terminate(self):
+		try:
+			gui.settingsDialogs.NVDASettingsDialog.categoryClasses.remove(StructuredOCRSettingsPanel)
+		except ValueError:
+			pass
 
 	# ------------------------------------------------------------------
 	# OCR capture
@@ -187,6 +251,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			# This callback runs inside NVDA's main loop (contentRecog
 			# delivers through wx.CallAfter); an escaping exception aborts
 			# NVDA, so it is caught, logged and announced instead.
+			self._last_document = None
 			log.exception("structuredOCR: could not present the OCR result")
 			ui.message(_("Could not present the OCR result."))
 
@@ -194,6 +259,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		"""Structure, render and announce one successful OCR result."""
 		words = structurer.words_from_ocr_lines(result.data)
 		if not words:
+			self._last_document = None
 			ui.message(_("No text found."))
 			return
 		document = structurer.build_document(words, source_region=region)
@@ -231,6 +297,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		except Exception:
 			log.exception("structuredOCR: braille translation failed")
 			ui.message(_("Braille translation failed."))
+			return
+		if not brf_text:
+			ui.message(_("Nothing to export."))
 			return
 		if to_file:
 			if not self._save_brf_file(brf_text):

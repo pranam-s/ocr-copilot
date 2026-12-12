@@ -441,3 +441,64 @@ class TestScriptDelegation:
 		monkeypatch.setattr(fake_nvda.plugin, "_ocr", lambda region: captured.append(region))
 		fake_nvda.plugin.script_ocrWindow(None)
 		assert captured == ["window"]
+
+
+class TestSettingsPanel:
+	def test_panel_registered_on_plugin_init(self, fake_nvda):
+		import gui.settingsDialogs as settings_dialogs
+		import structuredOCR
+
+		assert structuredOCR.StructuredOCRSettingsPanel in settings_dialogs.NVDASettingsDialog.categoryClasses
+
+	def test_terminate_unregisters_panel(self, fake_nvda):
+		import gui.settingsDialogs as settings_dialogs
+		import structuredOCR
+
+		classes = settings_dialogs.NVDASettingsDialog.categoryClasses
+		assert structuredOCR.StructuredOCRSettingsPanel in classes
+		fake_nvda.plugin.terminate()
+		assert structuredOCR.StructuredOCRSettingsPanel not in classes
+
+	def test_make_settings_reflects_config(self, fake_nvda):
+		import structuredOCR
+
+		fake_nvda.config.conf.values["regionMode"] = "window"
+		fake_nvda.config.conf.values["autoCopyBrf"] = True
+		fake_nvda.config.conf.values["brfTable"] = "en-us-g1.ctb"
+		panel = structuredOCR.StructuredOCRSettingsPanel(parent=None)
+		assert panel._regionModeChoice.GetSelection() == 2
+		assert panel._autoCopyBrfCheckBox.IsChecked() is True
+		assert panel._brfTableChoices[panel._brfTableChoice.GetSelection()] == "en-us-g1.ctb"
+
+	def test_on_save_persists_choices(self, fake_nvda):
+		import structuredOCR
+
+		panel = structuredOCR.StructuredOCRSettingsPanel(parent=None)
+		panel._regionModeChoice.SetSelection(1)
+		panel._autoCopyBrfCheckBox.SetValue(True)
+		panel._brfTableChoice.SetSelection(0)
+		panel.onSave()
+		values = fake_nvda.config.conf.values
+		assert values["regionMode"] == "screen"
+		assert values["autoCopyBrf"] is True
+		assert values["brfTable"] == "en-ueb-g1.ctb"
+
+
+class TestExportHonesty:
+	def test_empty_document_export_announces_nothing_to_export(self, fake_nvda):
+		import structuredOCR
+
+		fake_nvda.plugin._last_document = structuredOCR.structurer.build_document([])
+		fake_nvda.plugin.script_copyBrf(None)
+		assert any("Nothing to export" in m for m in fake_nvda.ui.messages)
+		assert fake_nvda.api.copied == []
+
+	def test_no_text_result_clears_last_document(self, fake_nvda):
+		plugin = fake_nvda.plugin
+		FakeUwpOcr.result_data = load_fixture_lines("quarterly_report")
+		plugin._ocr("window")
+		assert plugin._last_document is not None
+		FakeUwpOcr.result_data = []
+		plugin._ocr("window")
+		assert any("No text found" in m for m in fake_nvda.ui.messages)
+		assert plugin._last_document is None

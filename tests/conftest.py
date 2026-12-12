@@ -179,6 +179,76 @@ class FakeBrailleTablesModule(types.ModuleType):
 		return [types.SimpleNamespace(fileName=name) for name in type(self).table_names]
 
 
+class FakeSizer:
+	def __init__(self):
+		self.items = []
+
+	def Add(self, item, *args, **kwargs):
+		self.items.append(item)
+
+
+class FakeChoice:
+	def __init__(self, parent=None, choices=None, **kwargs):
+		self.parent = parent
+		self.choices = list(choices or [])
+		self.selection = -1
+
+	def SetSelection(self, index):
+		self.selection = index
+
+	def GetSelection(self):
+		return self.selection
+
+
+class FakeCheckBox:
+	def __init__(self, parent=None, label=""):
+		self.parent = parent
+		self.label = label
+		self._value = False
+
+	def SetValue(self, value):
+		self._value = bool(value)
+
+	def GetValue(self):
+		return self._value
+
+	def IsChecked(self):
+		return self._value
+
+
+class FakeBoxSizerHelper:
+	def __init__(self, parent, sizer=None):
+		self.parent = parent
+		self.sizer = sizer
+		self.labeled = []
+		self.items = []
+
+	def addLabeledControl(self, label, control_class, **kwargs):
+		control = control_class(self.parent, **kwargs)
+		self.labeled.append((label, control))
+		return control
+
+	def addItem(self, item):
+		self.items.append(item)
+
+
+class FakeSettingsPanel:
+	"""SettingsPanel stand-in: builds via makeSettings like the real base."""
+
+	title = ""
+
+	def __init__(self, parent=None):
+		self.parent = parent
+		self.settingsSizer = FakeSizer()
+		self.makeSettings(self.settingsSizer)
+
+	def makeSettings(self, sizer):
+		raise NotImplementedError
+
+	def onSave(self):
+		raise NotImplementedError
+
+
 class FakeFileDialog:
 	"""wx.FileDialog stand-in whose outcome the test controls."""
 
@@ -211,6 +281,8 @@ class FakeWxModule(types.ModuleType):
 	FD_SAVE = 0x0004
 	FD_OVERWRITE_PROMPT = 0x0200
 	FileDialog = FakeFileDialog
+	Choice = FakeChoice
+	CheckBox = FakeCheckBox
 
 
 class FakeRecogResult:
@@ -274,6 +346,15 @@ def _build_and_install_fakes() -> None:
 	log = FakeLog()
 	addon_handler = FakeAddonHandler()
 	braille_tables = FakeBrailleTablesModule("brailleTables")
+	gui_module = _module("gui", mainFrame=object())
+	settings_dialogs = _module(
+		"gui.settingsDialogs",
+		SettingsPanel=FakeSettingsPanel,
+		NVDASettingsDialog=types.SimpleNamespace(categoryClasses=[]),
+	)
+	gui_helper = _module("gui.guiHelper", BoxSizerHelper=FakeBoxSizerHelper)
+	gui_module.settingsDialogs = settings_dialogs
+	gui_module.guiHelper = gui_helper
 	fakes = {
 		"globalPluginHandler": _module(
 			"globalPluginHandler",
@@ -291,7 +372,9 @@ def _build_and_install_fakes() -> None:
 		),
 		"contentRecog": FakeContentRecogModule(),
 		"wx": FakeWxModule("wx"),
-		"gui": _module("gui", mainFrame=object()),
+		"gui": gui_module,
+		"gui.settingsDialogs": settings_dialogs,
+		"gui.guiHelper": gui_helper,
 	}
 	for name, module in fakes.items():
 		sys.modules[name] = module
@@ -311,6 +394,9 @@ def fake_nvda():
 		"brfTable": "en-ueb-g1.ctb",
 	}
 	FAKES["config"].conf.spec.clear()
+	settings_dialogs = sys.modules.get("gui.settingsDialogs")
+	if settings_dialogs is not None:
+		settings_dialogs.NVDASettingsDialog.categoryClasses.clear()
 	FakeUwpOcr.calls = []
 	FakeUwpOcr.result_data = []
 	import structuredOCR
