@@ -1,9 +1,9 @@
 [project]
 name = "structuredOCR-addon"
-version = "0.1.1"
+version = "0.1.2"
 description = "NVDA add-on: structured (headings, tables, lists, reading order) OCR results with BRF export"
 maintainers = [
-	{ name = "Pranam Srivastava" },
+	{ name = "Svarik" },
 ]
 requires-python = ">=3.13,<3.14"
 classifiers = [
@@ -22,7 +22,7 @@ dependencies = []
 package = false
 
 [project.urls]
-Repository = "https://github.com/pranam-s/ocr-copilot"
+Repository = "https://github.com/svarik-hq/ocr-copilot"
 
 # Dev dependencies are declared as >= ranges: the lockfile (uv.lock)
 # records the exact tested resolution, and `uv lock --upgrade` can

@@ -20,18 +20,18 @@ addon_info = AddonInfo(
 		"reading order, shown in browse mode. Can also export the result as "
 		"computer-braille BRF. Free and fully offline; no cloud services."
 	),
-	addon_version="0.1.1",
+	addon_version="0.1.2",
 	# Translators: what's new content for the add-on version.
 	addon_changelog=_(
-		"Default gestures moved to the NVDA+Shift+Control layer "
-		"(OCR: Shift+Control+R/W/O, BRF copy: Shift+Control+B, save: "
-		"Shift+Control+S): the 0.1.0 defaults shadowed core NVDA commands "
-		"(row headers, magnifier, report object, battery status). Remaps "
-		"made in Input Gestures are kept."
+		"A settings panel is now available under Structured OCR Copilot in "
+		"NVDA settings: region mode, automatic BRF clipboard copy, and the "
+		"braille table for export can be adjusted there instead of by hand. "
+		"Empty results no longer announce a successful export, and a failed "
+		"OCR no longer leaves the previous document ready to export."
 	),
-	addon_author="Pranam Srivastava",
-	addon_url="https://github.com/pranam-s/ocr-copilot",
-	addon_sourceURL="https://github.com/pranam-s/ocr-copilot",
+	addon_author="Svarik",
+	addon_url="https://github.com/svarik-hq/ocr-copilot",
+	addon_sourceURL="https://github.com/svarik-hq/ocr-copilot",
 	addon_docFileName="readme.html",
 	# 2026.1 is the version family this add-on was developed and
 	# spike-validated against (tested on 2026.2), not the API appearance:
